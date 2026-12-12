@@ -44,17 +44,22 @@ public class CursadaGuaraniMapper {
                 : nombresPeriodo.get(periodoPlan);
         return CursadaGuarani.builder()
                 .inscripcion(inscripcion.getInscripcion())
+                .alumno(inscripcion.getAlumnoRel().getAlumno())
                 .responsableAcademica(responsableAcademica)
                 .propuesta(inscripcion.getAlumnoRel().getPropuesta())
                 .propuestaNombre(propuesta == null ? null : propuesta.getNombre())
                 .planVersion(inscripcion.getPlanVersion())
                 .actividadCodigo(comision.getElementoRel().getCodigo())
                 .actividadNombre(comision.getElementoRel().getNombre())
+                .comisionNombre(comision.getNombre())
                 .anioPlan(anioPlan(planes))
                 .periodo(PeriodoCursada.desde(periodoGenerico))
                 .periodoLectivo(comision.getPeriodoLectivo())
+                .periodoLectivoNombre(periodoComision.getNombre())
                 .periodoNombre(periodoNombre)
                 .anioCursada(inscripcion.getAlumnoRel().getAnioCursada())
+                .fechaInscripcion(inscripcion.getFechaInscripcion() == null
+                        ? null : inscripcion.getFechaInscripcion().toLocalDate())
                 .build();
     }
 

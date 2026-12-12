@@ -5,10 +5,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 class AuditRequestFilterTest {
 
@@ -26,7 +28,7 @@ class AuditRequestFilterTest {
         properties.setApiKey("test-key");
         properties.setAccessEvents(true);
         queue = new AuditQueue(properties);
-        filter = new AuditRequestFilter(properties, queue);
+        filter = new AuditRequestFilter(properties, queue, mock(JwtDecoder.class));
     }
 
     @Test

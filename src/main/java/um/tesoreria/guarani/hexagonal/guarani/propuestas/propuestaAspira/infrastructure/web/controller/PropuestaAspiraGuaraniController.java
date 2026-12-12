@@ -1,5 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaAspira.infrastructure.web.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tesoreria/guarani/propuestaAspira")
 @RequiredArgsConstructor
+@PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.pendientes.consultar')")
 public class PropuestaAspiraGuaraniController {
 
     private final PropuestaAspiraGuaraniService service;

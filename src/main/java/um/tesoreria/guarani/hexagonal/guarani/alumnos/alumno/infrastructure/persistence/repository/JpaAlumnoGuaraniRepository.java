@@ -13,4 +13,11 @@ public interface JpaAlumnoGuaraniRepository extends JpaRepository<AlumnoGuaraniE
 
     @EntityGraph(attributePaths = {"personaRel", "personaRel.documentoPrincipalRel"})
     List<AlumnoGuaraniEntity> findAllByPersonaIn(Collection<Integer> personas);
+
+    @EntityGraph(attributePaths = {
+            "personaRel",
+            "personaRel.documentoPrincipalRel",
+            "personaRel.documentoPrincipalRel.tipoDocumentoRel"
+    })
+    List<AlumnoGuaraniEntity> findAllByPropuestaInAndUbicacion(Collection<Integer> propuestas, Integer ubicacion);
 }

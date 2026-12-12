@@ -44,6 +44,7 @@ class CursadaGuaraniMapperTest {
         assertThat(cursada.getPeriodoLectivo()).isEqualTo(4321);
         assertThat(cursada.getPeriodoNombre()).isEqualTo("2do Cuatrimestre");
         assertThat(cursada.getAnioCursada()).isEqualTo(ANIO_CURSADA);
+        assertThat(cursada.getFechaInscripcion()).isEqualTo(java.time.LocalDate.of(2026, 2, 10));
     }
 
     /*

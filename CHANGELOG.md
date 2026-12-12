@@ -1,5 +1,28 @@
 # Changelog
 
+## [7.0.0] - 2026-12-12
+
+### Added
+- **Matriculados por facultad, sede y ciclo lectivo** (`src/main/java/um/tesoreria/guarani/hexagonal/guarani/matriculados`): `POST /api/tesoreria/guarani/matriculados/search` devuelve los alumnos con estado, carrera/plan y materias con su período (Anual / Semestre 1 / Semestre 2). `GET /api/tesoreria/guarani/matriculados/lectivos` devuelve los años disponibles. Filtros por `responsableAcademicaId`, `ubicacionId`, `anioAcademico`, `propuestaTipo`, `propuesta` e `incluirPasivos`; sin `@RequestParam` y sin `@Query`/SQL escrito a mano.
+- **Insumo de arancel de grado** (`src/main/java/um/tesoreria/guarani/hexagonal/guarani/arancel`): `POST /api/tesoreria/guarani/arancel/input` devuelve el snapshot de sólo lectura que usa core para calcular el arancel: alumno, persona, plan, materias que cursa y todas las materias del plan con `anioPlan` y período (`ANUAL`, `PRIMER_SEMESTRE`, `SEGUNDO_SEMESTRE`, `OTRO`), más `advertencias` cuando falta el alumno, el plan o las materias, o hay períodos `OTRO`. No calcula ni escribe nada y sólo acepta la autoridad de servicio `guarani.cursadas.servicio`.
+- **Seguridad del módulo Guaraní** (`src/main/java/um/tesoreria/guarani/configuration/security`): `SecurityConfig` habilita el resource server JWT RS256 validado contra el JWKS de core (`/api/tesoreria/core/auth/jwks`) y exige identidad en `/api/tesoreria/guarani/**`; `PermisoEvaluator` + `PermisosCacheService` resuelven y cachean 2 minutos los permisos de `GET /permisoEfectivo/usuario/{userId}` (fail-closed si core no responde); `GuaraniScopeService` acota matriculados por `responsableAcademicaId` y sede (`geograficaId`), salvo `guarani.alcance.global`; `CoreCatalogsClient` cachea el mapeo Guaraní ↔ Tesium de `/guaraniUbicacion`; `InternalTokenFilter` autentica el llamado core → Guaraní con `X-Internal-Token` y la autoridad `guarani.cursadas.servicio`.
+- **Composición por puertos públicos**: nuevos métodos `getByPropuestaInAndUbicacion` (alumnos), `getByAnioAcademicoAndPropuestaIn` (aspirantes), `getByAlumnoInAndAnioAcademico`/`getAniosLectivos` (cursadas) y el slice `propuestas/plan` con `PlanGuaraniService`. El período de la materia sale de `sga_elementos_plan.periodo_de_cursada` → `sga_periodos_genericos`.
+- **Tests**: `GetMatriculadosUseCaseImplTest`, `MatriculadosControllerTest`, `MatriculadoPostgresDevIT` (opt-in con `GUARANI_DEV_IT=true`), `ArancelInputServiceTest` y `ArancelInputControllerTest`. Verificado contra la base de desarrollo: FCE + Mendoza + 2027 + grado → 18 alumnos con 7 materias cada uno (4 de Semestre 1 + 3 de Semestre 2); persona 205530 → Lic. en Administración de Negocios, 7 materias.
+- **Frontend**: opción **Matriculados** en el módulo Guaraní (`feature-guarani`) con filtros de facultad, sede, ciclo, tipo y carrera; tabla expandible con estado, carrera, plan y materias.
+
+### Changed
+- **Autorización por permiso en los endpoints existentes**: cada controller exige una clave `modulo.accion` (`guarani.catalogos.consultar`, `guarani.datos_personales.consultar`, `guarani.pendientes.consultar`, `guarani.pendientes.crear`, `guarani.beneficios.consultar`, `guarani.cursadas.consultar`); `cursada` y `arancel` aceptan además la autoridad de servicio `guarani.cursadas.servicio`. Las claves se administran en `tesoreria-core-service`.
+- **Cursadas**: la respuesta agrega `alumno`, `comisionNombre`, `periodoLectivoNombre` y `fechaInscripcion`; el adaptador suma `findPlanMateriasByPlanVersion` (todas las materias del plan con año y período) y `findAniosLectivos` (años de `sga_periodos` con período genérico 1), y el mapper toma `fechaInscripcion` de `sga_insc_cursada`.
+- **Auditoría**: el actor sale del `sub` numérico y del claim `login` del JWT; los headers `X-User-Id`/`X-Usuario-Id` y `X-Usuario-Login` quedan como respaldo.
+- **Matriculados (UX 2026-12-12)**: al cambiar cualquier filtro (facultad, sede, ciclo, tipo, carrera o “incluir pasivos”) se limpia la tabla de resultados. Cada materia expone `anioPlan` (año de la carrera, desde `sga_elementos_plan.anio_de_cursada`) y la UI muestra la columna **“Año de la carrera”** junto al período.
+
+### Removed
+- **Endpoint Hello** (`/api/tesoreria/guarani/hello/test`): se eliminó `HelloTest`. El README y el pipeline de documentación ya no publican `docs/diagrams/hello-endpoint.mmd`.
+
+### Security
+- **Cambio incompatible**: ningún endpoint de la API queda público; `/api/tesoreria/guarani/**` ya no responde sin un JWT válido (sólo `/actuator/health`). Los consumidores legacy que no envían token obtienen `401`, salvo el llamado interno de core autenticado con `X-Internal-Token`.
+- **Nuevas variables de entorno**: `APP_JWT_JWK_SET_URI` (JWKS de core), `APP_INTERNAL_TOKEN` (token de servicio) y `APP_CORE_BASE_URL` (permisos y catálogos). Ver README.
+
 ## [6.3.2] - 2026-11-11
 
 ### Fixed

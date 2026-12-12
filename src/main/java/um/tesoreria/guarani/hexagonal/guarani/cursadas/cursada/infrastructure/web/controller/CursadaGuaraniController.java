@@ -1,5 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.web.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tesoreria/guarani/cursada")
 @RequiredArgsConstructor
+@PreAuthorize("hasAuthority('guarani.cursadas.servicio') or @permisoEvaluator.tiene(authentication, 'guarani.cursadas.consultar')")
 public class CursadaGuaraniController {
 
     private final CursadaGuaraniService service;

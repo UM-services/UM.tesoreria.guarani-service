@@ -1,5 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoTipo.infrastructure.web.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tesoreria/guarani/requisitoTipo")
 @RequiredArgsConstructor
+@PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.beneficios.consultar')")
 public class RequisitoTipoGuaraniController {
 
     private final RequisitoTipoGuaraniService service;

@@ -14,4 +14,7 @@ public interface JpaElementoPlanGuaraniRepository extends JpaRepository<Elemento
     @EntityGraph(attributePaths = {"elementoRevisionRel"})
     List<ElementoPlanGuaraniEntity> findAllByPlanVersionInAndElementoRevisionRel_ElementoIn(
             Collection<Integer> planVersiones, Collection<Integer> elementos);
+
+    @EntityGraph(attributePaths = {"elementoRevisionRel"})
+    List<ElementoPlanGuaraniEntity> findAllByPlanVersion(Integer planVersion);
 }

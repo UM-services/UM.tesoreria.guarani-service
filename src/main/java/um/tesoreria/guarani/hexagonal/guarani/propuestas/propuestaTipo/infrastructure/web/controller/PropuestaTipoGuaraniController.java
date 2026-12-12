@@ -1,5 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaTipo.infrastructure.web.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tesoreria/guarani/propuestaTipo")
 @RequiredArgsConstructor
+@PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.catalogos.consultar')")
 public class PropuestaTipoGuaraniController {
 
     private final PropuestaTipoGuaraniService service;

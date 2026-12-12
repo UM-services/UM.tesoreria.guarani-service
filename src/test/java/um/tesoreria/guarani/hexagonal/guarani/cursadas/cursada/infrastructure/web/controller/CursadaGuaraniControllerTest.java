@@ -12,6 +12,7 @@ import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.Curs
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PeriodoCursada;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.web.mapper.CursadaGuaraniDtoMapper;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.Mockito.verify;
@@ -65,24 +66,26 @@ class CursadaGuaraniControllerTest {
     }
 
     /*
-     * protects: los 11 nombres de campo del contrato y que periodo sale como texto del enum; inscripcion no sale.
+     * protects: los nombres de campo del contrato y que periodo sale como texto del enum; inscripcion no sale.
      * fails_when: se renombra un campo, periodo sale como número, o se filtra el id de inscripción.
      * no_claim: no prueba valores reales de Guaraní (los datos son sintéticos).
      */
     @Test
     void serializesTheContractShape() throws Exception {
-        var cursada = CursadaGuarani.builder().inscripcion(11).responsableAcademica(12).propuesta(345)
+        var cursada = CursadaGuarani.builder().inscripcion(11).alumno(22).responsableAcademica(12).propuesta(345)
                 .propuestaNombre("Propuesta sintética").planVersion(7).actividadCodigo("ACT-1").actividadNombre("Actividad sintética")
-                .anioPlan(1).periodo(PeriodoCursada.SEGUNDO_SEMESTRE).periodoLectivo(4321).periodoNombre("2do Cuatrimestre")
-                .anioCursada((short) 2).build();
+                .comisionNombre("Comisión sintética").anioPlan(1).periodo(PeriodoCursada.SEGUNDO_SEMESTRE).periodoLectivo(4321)
+                .periodoLectivoNombre("Lectivo sintético").periodoNombre("2do Cuatrimestre")
+                .anioCursada((short) 2).fechaInscripcion(LocalDate.of(2026, 2, 10)).build();
         when(service.getAllByNroDocumentoAndAnioAcademico("99999999", 2026)).thenReturn(List.of(cursada));
 
         mockMvc.perform(get(RUTA, "99999999", 2026))
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
-                        [{"responsableAcademica":12,"propuesta":345,"propuestaNombre":"Propuesta sintética","planVersion":7,
-                          "actividadCodigo":"ACT-1","actividadNombre":"Actividad sintética","anioPlan":1,"periodo":"SEGUNDO_SEMESTRE",
-                          "periodoLectivo":4321,"periodoNombre":"2do Cuatrimestre","anioCursada":2}]
+                        [{"alumno":22,"responsableAcademica":12,"propuesta":345,"propuestaNombre":"Propuesta sintética","planVersion":7,
+                          "actividadCodigo":"ACT-1","actividadNombre":"Actividad sintética","comisionNombre":"Comisión sintética",
+                          "anioPlan":1,"periodo":"SEGUNDO_SEMESTRE","periodoLectivo":4321,
+                          "periodoLectivoNombre":"Lectivo sintético","periodoNombre":"2do Cuatrimestre","anioCursada":2,"fechaInscripcion":"2026-02-10"}]
                         """, true))
                 .andExpect(jsonPath("$[0].inscripcion").doesNotExist());
     }
