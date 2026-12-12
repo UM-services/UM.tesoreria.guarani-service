@@ -9,9 +9,20 @@ classDiagram
         << EnableScheduling >>
     }
 
-    class HelloTest {
+    class CursadaGuaraniController {
         << RestController >>
-        +test() ResponseEntity~String~
+        +getByNroDocumentoAndAnioAcademico(nroDocumento, anioAcademico) ResponseEntity
+    }
+
+    class MatriculadosController {
+        << RestController >>
+        +search(MatriculadosRequest, Jwt) ResponseEntity
+        +getLectivos() ResponseEntity
+    }
+
+    class ArancelInputController {
+        << RestController >>
+        +input(ArancelInputRequest) ResponseEntity
     }
 
     class AlumnoGuaraniController {
@@ -176,6 +187,60 @@ classDiagram
         +getByUbicacionPropuestaTipo204(ubicacion) List~PropuestaOfertaGuarani~
     }
 
+    class MatriculadosService {
+        << Service >>
+        +getMatriculados(MatriculadosFiltro) MatriculadosResultado
+        +getAniosLectivos() List~Integer~
+    }
+
+    class GuaraniMatriculadosAdapter {
+        << Component >>
+        +findCarreras(responsableAcademicaId, propuestaTipo, propuesta) List~CarreraMatriculada~
+        +findAlumnos(propuestas, ubicacionId, incluirPasivos) List~AlumnoMatriculado~
+        +findMaterias(alumnos, anioAcademico) List~MateriaMatriculada~
+    }
+
+    class ArancelInputService {
+        << Service >>
+        +getInput(ArancelInputRequest) ArancelInputResponse
+    }
+
+    class PlanGuaraniService {
+        << Service >>
+        +getByPlanVersionIn(planVersions) List~PlanGuarani~
+    }
+
+    class SecurityConfig {
+        << Configuration >>
+        +securityFilterChain(http) SecurityFilterChain
+        +jwtDecoder(jwkSetUri, issuer) JwtDecoder
+    }
+
+    class PermisoEvaluator {
+        << Component >>
+        +tiene(authentication, clave) boolean
+    }
+
+    class PermisosCacheService {
+        << Service >>
+        +getPermisos(userId, token) Set~String~
+    }
+
+    class GuaraniScopeService {
+        << Service >>
+        +puede(jwt, responsableAcademicaId, ubicacionId) boolean
+    }
+
+    class InternalTokenFilter {
+        << Filter >>
+        +doFilterInternal(request, response, chain) void
+    }
+
+    class CoreCatalogsClient {
+        << Service >>
+        +getUbicaciones() List~GuaraniUbicacionResponse~
+    }
+
     class AlumnoGuaraniScheduler {
         << Component >>
         +generatePreuniversitarios() void
@@ -271,7 +336,7 @@ classDiagram
 
     class AuditConfiguration {
         << Configuration >>
-        +auditRequestFilter(AuditProperties, AuditQueue) AuditRequestFilter
+        +auditRequestFilter(AuditProperties, AuditQueue, JwtDecoder) AuditRequestFilter
     }
 
     class AuditRequestFilter {
@@ -373,3 +438,17 @@ classDiagram
     RequisitoPresentadoGuaraniController --> RequisitoPresentadoGuaraniService : uses
     RequisitoTipoGuaraniController --> RequisitoTipoGuaraniService : uses
     UbicacionGuaraniService --> GetUbicacionesByUbicacionTipoUseCase : uses
+    CursadaGuaraniController --> CursadaGuaraniService : uses
+    MatriculadosController --> MatriculadosService : uses
+    MatriculadosController --> GuaraniScopeService : valida alcance
+    ArancelInputController --> ArancelInputService : uses
+    ArancelInputService --> AlumnoGuaraniService : consulta alumno
+    ArancelInputService --> CursadaGuaraniService : consulta cursadas y plan
+    MatriculadosService --> GuaraniMatriculadosAdapter : compone
+    GuaraniMatriculadosAdapter --> PlanGuaraniService : consulta planes
+    SecurityConfig --> InternalTokenFilter : registra
+    SecurityConfig --> PermisoEvaluator : habilita method security
+    PermisoEvaluator --> PermisosCacheService : consulta
+    GuaraniScopeService --> PermisosCacheService : consulta
+    GuaraniScopeService --> CoreCatalogsClient : mapea sedes
+    AuditConfiguration --> SecurityConfig : obtiene JwtDecoder

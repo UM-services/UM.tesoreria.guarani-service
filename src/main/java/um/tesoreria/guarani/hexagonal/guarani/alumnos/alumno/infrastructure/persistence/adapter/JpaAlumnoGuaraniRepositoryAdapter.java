@@ -19,6 +19,7 @@ import um.tesoreria.guarani.hexagonal.guarani.alumnos.persona.infrastructure.per
 import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaAspira.infrastructure.persistence.repository.JpaPropuestaAspiraGuaraniRepository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -114,5 +115,16 @@ public class JpaAlumnoGuaraniRepositoryAdapter implements AlumnoGuaraniRepositor
             );
         }
         return alumnos;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AlumnoGuarani> findAllByPropuestaInAndUbicacion(Collection<Integer> propuestas, Integer ubicacion) {
+        if (propuestas == null || propuestas.isEmpty() || ubicacion == null) {
+            return List.of();
+        }
+        return jpaAlumnoGuaraniRepository.findAllByPropuestaInAndUbicacion(propuestas, ubicacion).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 }

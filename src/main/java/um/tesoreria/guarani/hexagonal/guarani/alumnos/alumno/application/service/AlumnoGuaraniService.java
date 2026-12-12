@@ -7,11 +7,13 @@ import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.Cre
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.CreatePersonalesByNroDocumentoUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnoGuaraniUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByNroDocumentoUseCase;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByPropuestaInAndUbicacionUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByPropuestaTipoAndFechaInscripcionUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByPropuestaTipoUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 @Service
@@ -21,6 +23,7 @@ public class AlumnoGuaraniService {
     private final GetAlumnoGuaraniUseCase getAlumnoGuaraniUseCase;
     private final GetAlumnosByPropuestaTipoUseCase getAlumnosByPropuestaTipoUseCase;
     private final GetAlumnosByPropuestaTipoAndFechaInscripcionUseCase getAlumnosByPropuestaTipoAndFechaInscripcionUseCase;
+    private final GetAlumnosByPropuestaInAndUbicacionUseCase getAlumnosByPropuestaInAndUbicacionUseCase;
     private final GetAlumnosByNroDocumentoUseCase getAlumnosByNroDocumentoUseCase;
     private final CreatePreuniversitarioByNroDocumentoUseCase createPreuniversitarioByNroDocumentoUseCase;
     private final CreatePersonalesByNroDocumentoUseCase createPersonalesByNroDocumentoUseCase;
@@ -31,6 +34,10 @@ public class AlumnoGuaraniService {
 
     public List<AlumnoGuarani> getAllByPropuestaTipo(Integer propuestaTipo) {
         return getAlumnosByPropuestaTipoUseCase.getByPropuestaTipo(propuestaTipo);
+    }
+
+    public List<AlumnoGuarani> getByPropuestaInAndUbicacion(Collection<Integer> propuestas, Integer ubicacion) {
+        return getAlumnosByPropuestaInAndUbicacionUseCase.getByPropuestaInAndUbicacion(propuestas, ubicacion);
     }
 
     public List<AlumnoGuarani> getAllByPropuestaTipoAndFechaLimite(Integer propuestaTipo, LocalDate fechaLimite) {

@@ -1,5 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.alumnos.personaContacto.infrastructure.web.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,7 @@ import um.tesoreria.guarani.hexagonal.guarani.alumnos.personaContacto.infrastruc
 @RestController
 @RequestMapping("/api/tesoreria/guarani/personaContacto")
 @RequiredArgsConstructor
+@PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.datos_personales.consultar')")
 public class PersonaContactoGuaraniController {
 
     private final PersonaContactoGuaraniService service;

@@ -5,9 +5,10 @@ C4Container
 
     System_Boundary(guarani, "Tesoreria Guarani Service") {
         Container(api, "API REST", "Spring Boot, Tomcat", "Expone endpoints REST en puerto 8080")
+        Container(security, "Seguridad", "Spring Security + OAuth2 Resource Server", "Valida JWT contra el JWKS de core, permisos efectivos y token interno")
         Container(controller, "Controllers", "Spring MVC", "Maneja solicitudes HTTP")
         Container(service, "Services", "Java", "Lógica de negocio")
-        Container(hexagonal, "Hexagonal Modules", "Java", "Alumnos, academicas, propuestas y requisitos")
+        Container(hexagonal, "Hexagonal Modules", "Java", "Alumnos, academicas, cursadas, matriculados, arancel, propuestas y requisitos")
         Container(jpa, "JPA Repositories", "Spring Data JPA", "Persistencia y mapeo ORM")
         Container(client, "Feign Clients", "OpenFeign", "Clientes HTTP declarativos (tesoreria-core-service)")
         Container(cache, "Cache Layer", "Caffeine", "Caché en memoria")
@@ -22,10 +23,12 @@ C4Container
     System_Ext(audit_svc, "Servicio de Auditoría", "Almacenamiento de eventos :8211")
 
     Rel(user, api, "HTTP", "REST/JSON")
+    Rel(api, security, "Autentica y autoriza", "JWT / X-Internal-Token")
     Rel(api, controller, "Enrutamiento")
     Rel(api, audit, "Filtra cada request")
     Rel(controller, hexagonal, "Delega a módulos")
     Rel(controller, service, "Llamadas")
+    Rel(security, internal_svc, "Permisos, catálogos y JWKS en core", "HTTP/REST")
     Rel(hexagonal, jpa, "Persistencia")
     Rel(service, client, "Invocación")
     Rel(service, cache, "Cache consultas")

@@ -24,7 +24,7 @@ sequenceDiagram
         DB-->>JPA: List~PeriodoGenericoGuaraniEntity~
         JPA->>DB: propuestas y sus responsables académicas
         DB-->>JPA: List~PropuestaGuaraniEntity~
-        JPA->>JPA: anioPlan y período del plan por par exacto (planVersion, elemento); sin período único en el plan, el de la comisión; responsable de menor id
+        JPA->>JPA: anioPlan y período del plan por par exacto (planVersion y elemento). Sin período único en el plan usa el de la comisión. Responsable de menor id
         JPA-->>UseCase: List~CursadaGuarani~
         UseCase->>UseCase: una fila por (propuesta, planVersion, actividadCodigo, periodoLectivo) y orden estable
         UseCase-->>REST: List~CursadaGuarani~

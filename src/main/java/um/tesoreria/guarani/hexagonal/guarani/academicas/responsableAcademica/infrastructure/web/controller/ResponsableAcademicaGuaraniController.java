@@ -1,5 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.academicas.responsableAcademica.infrastructure.web.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tesoreria/guarani/responsableAcademica")
 @RequiredArgsConstructor
+@PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.catalogos.consultar')")
 public class ResponsableAcademicaGuaraniController {
 
     private final ResponsableAcademicaGuaraniService service;
