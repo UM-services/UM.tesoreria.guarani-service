@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.0.1] - 2026-12-14
+
+### Changed
+- **Updated Spring Boot** from `4.1.2` to `4.2.0`, **Spring Cloud** from `2025.1.4` to `2026.0.0`, **SpringDoc OpenAPI** from `3.1.1` to `3.3.0` and **JaCoCo** from `0.8.15` to `0.8.16` (`pom.xml`). No endpoint, REST contract, permission key or configuration property changed.
+- **Jackson 3 en `Jsonifier`** (`src/main/java/um/tesoreria/guarani/util/Jsonifier.java`): los imports pasan de `com.fasterxml.jackson.databind`/`com.fasterxml.jackson.core` a `tools.jackson.databind`/`tools.jackson.core`, la excepción capturada es `JacksonException` (la jerarquía de Jackson 3) y el `JsonMapper.Builder` deshabilita `DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES`, igual que el `ObjectMapper` de auditoría (`AuditDiffBuilder`/`AuditSender`). La salida JSON de los `log.debug`/`log.warn` de `GetAlumnosByNroDocumentoUseCaseImpl`, `CreatePersonalesByNroDocumentoUseCaseImpl` y `CreatePreuniversitarioByNroDocumentoUseCaseImpl` no cambia: sólo afecta a la serialización de logs.
+- **Tests**: `AuditDiffBuilderTest` construye su `JsonMapper` con `FAIL_ON_NULL_FOR_PRIMITIVES` deshabilitado, la misma configuración que usa `Jsonifier`.
+- **Updated documentation**: `README.md` version badge and description now reflect `7.0.1`, the technology badges and table list Spring Boot `4.2.0`, Spring Cloud `2026.0.0` and SpringDoc `3.3.0`, and the badge block adds Caffeine.
+
 ## [7.0.0] - 2026-12-12
 
 ### Added
