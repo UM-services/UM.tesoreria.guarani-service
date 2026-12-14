@@ -38,7 +38,7 @@ public class PropuestaGuaraniEntity {
     private Integer escalaCumplimiento;
     private Integer documentoBaja;
     private LocalDate fechaBaja;
-    private Short aTermino;
+        private Short aTermino;
     private Integer entidad;
 
     @Column(columnDefinition = "bpchar")

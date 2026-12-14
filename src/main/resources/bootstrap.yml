@@ -9,6 +9,11 @@ app:
   consul:
     host: consul-service
     port: 8500
+  security:
+    jwk-set-uri: ${APP_JWT_JWK_SET_URI:http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks}
+    internal-token: ${APP_INTERNAL_TOKEN:dev-internal-token}
+  core:
+    base-url: ${APP_CORE_BASE_URL:http://tesoreria-core-service:8092/api/tesoreria/core}
 
 server:
   port: ${app.port}

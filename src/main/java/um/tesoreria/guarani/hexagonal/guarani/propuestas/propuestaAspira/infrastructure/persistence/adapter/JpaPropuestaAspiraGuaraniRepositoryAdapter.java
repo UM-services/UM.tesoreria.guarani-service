@@ -9,6 +9,7 @@ import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaAspira.infrast
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -32,6 +33,19 @@ public class JpaPropuestaAspiraGuaraniRepositoryAdapter implements PropuestaAspi
         return jpaPropuestaAspiraGuaraniRepository
                 .findAllByPropuestaAndUbicacionAndFechaInscripcionGreaterThanEqualAndAnioAcademico(
                         propuesta, ubicacion, fechaDesde, toAnioAcademico(anioAcademico))
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<PropuestaAspiraGuarani> findAllByAnioAcademicoAndPropuestaIn(
+            Integer anioAcademico, Collection<Integer> propuestas) {
+        if (anioAcademico == null || propuestas == null || propuestas.isEmpty()) {
+            return List.of();
+        }
+        return jpaPropuestaAspiraGuaraniRepository
+                .findAllByAnioAcademicoAndPropuestaIn(toAnioAcademico(anioAcademico), propuestas)
                 .stream()
                 .map(mapper::toDomain)
                 .toList();

@@ -13,16 +13,20 @@ public class CursadaGuaraniDtoMapper {
         }
         return CursadaGuaraniResponse.builder()
                 .responsableAcademica(domain.getResponsableAcademica())
+                .alumno(domain.getAlumno())
                 .propuesta(domain.getPropuesta())
                 .propuestaNombre(domain.getPropuestaNombre())
                 .planVersion(domain.getPlanVersion())
                 .actividadCodigo(domain.getActividadCodigo())
                 .actividadNombre(domain.getActividadNombre())
+                .comisionNombre(domain.getComisionNombre())
                 .anioPlan(domain.getAnioPlan())
                 .periodo(domain.getPeriodo())
                 .periodoLectivo(domain.getPeriodoLectivo())
+                .periodoLectivoNombre(domain.getPeriodoLectivoNombre())
                 .periodoNombre(domain.getPeriodoNombre())
                 .anioCursada(domain.getAnioCursada())
+                .fechaInscripcion(domain.getFechaInscripcion())
                 .build();
     }
 }

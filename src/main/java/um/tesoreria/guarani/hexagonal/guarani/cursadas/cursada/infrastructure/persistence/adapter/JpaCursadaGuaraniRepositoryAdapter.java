@@ -5,14 +5,17 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.CursadaGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PlanMateriaGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.ports.out.CursadaGuaraniRepository;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.ElementoPlanGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.InscripcionCursadaGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.PeriodoGenericoGuaraniEntity;
+import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.PeriodoGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.mapper.CursadaGuaraniMapper;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.repository.JpaElementoPlanGuaraniRepository;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.repository.JpaInscripcionCursadaGuaraniRepository;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.repository.JpaPeriodoGenericoGuaraniRepository;
+import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.repository.JpaPeriodoGuaraniRepository;
 import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.entity.PropuestaGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.repository.JpaPropuestaGuaraniRepository;
 import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaResponsableAcademica.infrastructure.persistence.entity.PropuestaResponsableAcademicaGuaraniEntity;
@@ -39,6 +42,7 @@ public class JpaCursadaGuaraniRepositoryAdapter implements CursadaGuaraniReposit
     private final JpaElementoPlanGuaraniRepository jpaElementoPlanRepository;
     private final JpaPropuestaGuaraniRepository jpaPropuestaRepository;
     private final JpaPeriodoGenericoGuaraniRepository jpaPeriodoGenericoRepository;
+    private final JpaPeriodoGuaraniRepository jpaPeriodoGuaraniRepository;
     private final CursadaGuaraniMapper mapper;
 
     private record ParPlan(Integer planVersion, Integer elemento) {
@@ -106,6 +110,46 @@ public class JpaCursadaGuaraniRepositoryAdapter implements CursadaGuaraniReposit
                 .collect(Collectors.toSet());
         return jpaPropuestaRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(PropuestaGuaraniEntity::getPropuesta, propuesta -> propuesta));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PlanMateriaGuarani> findPlanMateriasByPlanVersion(Integer planVersion) {
+        if (planVersion == null) {
+            return List.of();
+        }
+        // Una materia puede tener más de una fila por revisiones: se conserva la de mayor elementoPlan.
+        Map<Integer, ElementoPlanGuaraniEntity> unicas = new java.util.LinkedHashMap<>();
+        for (ElementoPlanGuaraniEntity plan : jpaElementoPlanRepository.findAllByPlanVersion(planVersion)) {
+            if (plan.getElementoRevisionRel() == null || plan.getElementoRevisionRel().getElemento() == null) {
+                continue;
+            }
+            Integer elemento = plan.getElementoRevisionRel().getElemento();
+            ElementoPlanGuaraniEntity actual = unicas.get(elemento);
+            if (actual == null || (plan.getElementoPlan() != null && actual.getElementoPlan() != null
+                    && plan.getElementoPlan() > actual.getElementoPlan())) {
+                unicas.put(elemento, plan);
+            }
+        }
+        return unicas.values().stream()
+                .map(plan -> PlanMateriaGuarani.builder()
+                        .materiaId(plan.getElementoRevisionRel().getElemento())
+                        .anioPlan(plan.getAnioDeCursada() == null ? null : plan.getAnioDeCursada().intValue())
+                        .periodo(um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PeriodoCursada
+                                .desde(plan.getPeriodoDeCursada()))
+                        .build())
+                .toList();
+    }
+
+    @Override
+    public List<Integer> findAniosLectivos() {
+        return jpaPeriodoGuaraniRepository.findAllByPeriodoGenerico(1).stream()
+                .map(PeriodoGuaraniEntity::getAnioAcademico)
+                .filter(Objects::nonNull)
+                .map(BigDecimal::intValue)
+                .distinct()
+                .sorted(Comparator.reverseOrder())
+                .toList();
     }
 
     // Sin responsables: null. Con varias: la de menor id, y se avisa (sin datos personales).

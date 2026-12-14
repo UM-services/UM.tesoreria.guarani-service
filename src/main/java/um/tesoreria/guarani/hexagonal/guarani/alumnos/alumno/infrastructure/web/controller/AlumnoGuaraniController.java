@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,6 +28,7 @@ public class AlumnoGuaraniController {
     private final AlumnoGuaraniService service;
     private final AlumnoGuaraniDtoMapper mapper;
 
+    @PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.datos_personales.consultar')")
     @GetMapping("/{alumno}")
     public ResponseEntity<AlumnoGuaraniResponse> getAlumnoGuarani(@PathVariable Integer alumno) {
         try {
@@ -36,6 +38,7 @@ public class AlumnoGuaraniController {
         }
     }
 
+    @PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.datos_personales.consultar')")
     @GetMapping("/propuestaTipo/{propuestaTipo}")
     public ResponseEntity<List<AlumnoGuaraniResponse>> getAlumnosByPropuestaTipo(@PathVariable Integer propuestaTipo) {
         return ResponseEntity.ok(service.getAllByPropuestaTipo(propuestaTipo).stream()
@@ -43,6 +46,7 @@ public class AlumnoGuaraniController {
                 .toList());
     }
 
+    @PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.datos_personales.consultar')")
     @GetMapping("/propuestaTipo/{propuestaTipo}/fechaLimite/{fechaLimite}")
     public ResponseEntity<List<AlumnoGuaraniResponse>> getAlumnosByPropuestaTipoAndFechaLimite(
             @PathVariable Integer propuestaTipo, @PathVariable LocalDate fechaLimite) {
@@ -51,6 +55,7 @@ public class AlumnoGuaraniController {
                 .toList());
     }
 
+    @PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.datos_personales.consultar')")
     @GetMapping("/documento/{nroDocumento}")
     public ResponseEntity<List<AlumnoGuaraniResponse>> getAlumnosByNroDocumento(@PathVariable String nroDocumento) {
         return ResponseEntity.ok(service.getAllByNroDocumento(nroDocumento).stream()
@@ -58,12 +63,14 @@ public class AlumnoGuaraniController {
                 .toList());
     }
 
+    @PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.pendientes.crear')")
     @GetMapping("/generate/personales/create/{nroDocumento}")
     public ResponseEntity<List<CreatePersonalesResponse>> createPersonalesByNroDocumento(@PathVariable String nroDocumento) {
         log.debug("GET AlumnoGuaraniController.createPersonalesByNroDocumento for {}", nroDocumento);
         return ResponseEntity.ok(service.createPersonalesByNroDocumento(nroDocumento));
     }
 
+    @PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.pendientes.crear')")
     @GetMapping("/generate/preuniversitario/create/{nroDocumento}")
     public ResponseEntity<List<AlumnoGuaraniResponse>> createPreuniversitarioByNroDocumento(@PathVariable String nroDocumento) {
         log.debug("POST AlumnoGuaraniController.createPreuniversitarioByNroDocumento for {}", nroDocumento);
