@@ -1,5 +1,7 @@
 package um.tesoreria.guarani.audit;
 
+import tools.jackson.databind.DeserializationFeature;
+
 import org.hibernate.persister.entity.EntityPersister;
 import org.hibernate.type.Type;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +25,7 @@ class AuditDiffBuilderTest {
     @BeforeEach
     void setUp() {
         properties = new AuditProperties();
-        builder = new AuditDiffBuilder(properties, JsonMapper.builder().build());
+        builder = new AuditDiffBuilder(properties, JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build());
     }
 
     @Test
