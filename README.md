@@ -1,19 +1,21 @@
 # UM.tesoreria.guarani-service
 
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen)](https://spring.io/projects/spring-boot)
 [![Java](https://img.shields.io/badge/Java-25-orange)](https://openjdk.org/projects/jdk/25/)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-6.3.2-blue)](pom.xml)
-[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1.4-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
-[![SpringDoc OpenAPI](https://img.shields.io/badge/SpringDoc-3.1.1-85EA2D?logo=swagger&logoColor=black)](https://springdoc.org/)
+[![Version](https://img.shields.io/badge/version-7.0.1-blue)](pom.xml)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
+[![SpringDoc OpenAPI](https://img.shields.io/badge/SpringDoc-3.3.0-85EA2D?logo=swagger&logoColor=black)](https://springdoc.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Consul](https://img.shields.io/badge/Consul-F24C53?logo=hashicorp&logoColor=white)](https://developer.hashicorp.com/consul)
 [![Maven](https://img.shields.io/badge/Maven-3-C71A36?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
 [![JUnit 5](https://img.shields.io/badge/JUnit-5-25A162?logo=junit5&logoColor=white)](https://junit.org/junit5/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/features/actions)
+[![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?logo=springsecurity&logoColor=white)](https://spring.io/projects/spring-security)
+[![Caffeine](https://img.shields.io/badge/Caffeine-blue)](https://github.com/ben-manes/caffeine)
 
-Microservicio de tesorería integrado con el sistema Guarani (v6.3.2). Proporciona APIs REST para la gestión de alumnos, personas, contactos de personas, documentos de personas, propuestas, ofertas de propuestas, tipos de propuestas, propuestas aspiras, responsables académicas, cursadas por alumno y año académico, ubicaciones y tipos de ubicación, requisitos, requisitos presentados y tipos de requisitos, con persistencia JPA/PostgreSQL, registro en Consul, comunicación Feign con otros microservicios, creación de personales y preuniversitarios por documento, auditoría de requests y cambios, y documentación OpenAPI.
+Microservicio de tesorería integrado con el sistema Guarani (v7.0.1). Proporciona APIs REST para la gestión de alumnos, personas, contactos de personas, documentos de personas, propuestas, ofertas de propuestas, tipos de propuestas, propuestas aspiras, responsables académicas, cursadas por alumno y año académico, matriculados por facultad, sede y ciclo lectivo, insumo de arancel de grado, ubicaciones y tipos de ubicación, requisitos, requisitos presentados y tipos de requisitos, con persistencia JPA/PostgreSQL, registro en Consul, comunicación Feign con otros microservicios, seguridad JWT con permisos efectivos de core, creación de personales y preuniversitarios por documento, auditoría de requests y cambios, y documentación OpenAPI.
 
 ## Arquitectura
 
@@ -37,7 +39,7 @@ C4Context
     Rel(guarani, consul, "Registro y descubrimiento", "HTTP/8500")
     Rel(guarani, feign_clients, "Comunicación interna", "HTTP/OpenFeign")
     Rel(guarani, postgresql, "Persistencia JPA", "JDBC/5432")
-    Rel(guarani, core, "Creación de personales y preuniversitarios", "HTTP/Feign")
+    Rel(guarani, core, "JWKS, permisos, catálogos, personales y preuniversitarios", "HTTP/Feign")
     Rel(guarani, audit, "Envío de eventos de auditoría", "HTTP/JSON")
 ```
 
@@ -51,9 +53,10 @@ C4Container
 
     System_Boundary(guarani, "Tesoreria Guarani Service") {
         Container(api, "API REST", "Spring Boot, Tomcat", "Expone endpoints REST en puerto 8080")
+        Container(security, "Seguridad", "Spring Security + OAuth2 Resource Server", "Valida JWT contra el JWKS de core, permisos efectivos y token interno")
         Container(controller, "Controllers", "Spring MVC", "Maneja solicitudes HTTP")
         Container(service, "Services", "Java", "Lógica de negocio")
-        Container(hexagonal, "Hexagonal Modules", "Java", "Alumnos, academicas, propuestas y requisitos")
+        Container(hexagonal, "Hexagonal Modules", "Java", "Alumnos, academicas, cursadas, matriculados, arancel, propuestas y requisitos")
         Container(jpa, "JPA Repositories", "Spring Data JPA", "Persistencia y mapeo ORM")
         Container(client, "Feign Clients", "OpenFeign", "Clientes HTTP declarativos (tesoreria-core-service)")
         Container(cache, "Cache Layer", "Caffeine", "Caché en memoria")
@@ -68,10 +71,12 @@ C4Container
     System_Ext(audit_svc, "Servicio de Auditoría", "Almacenamiento de eventos :8211")
 
     Rel(user, api, "HTTP", "REST/JSON")
+    Rel(api, security, "Autentica y autoriza", "JWT / X-Internal-Token")
     Rel(api, controller, "Enrutamiento")
     Rel(api, audit, "Filtra cada request")
     Rel(controller, hexagonal, "Delega a módulos")
     Rel(controller, service, "Llamadas")
+    Rel(security, internal_svc, "Permisos, catálogos y JWKS en core", "HTTP/REST")
     Rel(hexagonal, jpa, "Persistencia")
     Rel(service, client, "Invocación")
     Rel(service, cache, "Cache consultas")
@@ -79,19 +84,6 @@ C4Container
     Rel(client, internal_svc, "HTTP/Feign")
     Rel(jpa, postgresql, "JDBC", "5432")
     Rel(audit, audit_svc, "POST /api/tesoreria/auditoria/evento/lote", "HTTP/JSON")
-```
-
-### Diagrama de Secuencia — Endpoint Hello
-
-```mermaid
-sequenceDiagram
-    participant User as Usuario
-    participant Hello as HelloTest Controller
-    participant SB as Spring Boot
-
-    User->>Hello: GET /api/tesoreria/guarani/hello/test
-    Hello->>Hello: test()
-    Hello-->>User: 200 OK "hello"
 ```
 
 ### Diagrama de Secuencia — Endpoints Hexagonales
@@ -375,7 +367,7 @@ sequenceDiagram
         DB-->>JPA: List~PeriodoGenericoGuaraniEntity~
         JPA->>DB: propuestas y sus responsables académicas
         DB-->>JPA: List~PropuestaGuaraniEntity~
-        JPA->>JPA: anioPlan y período del plan por par exacto (planVersion, elemento); sin período único en el plan, el de la comisión; responsable de menor id
+        JPA->>JPA: anioPlan y período del plan por par exacto (planVersion y elemento). Sin período único en el plan usa el de la comisión. Responsable de menor id
         JPA-->>UseCase: List~CursadaGuarani~
         UseCase->>UseCase: una fila por (propuesta, planVersion, actividadCodigo, periodoLectivo) y orden estable
         UseCase-->>REST: List~CursadaGuarani~
@@ -398,9 +390,20 @@ classDiagram
         <<EnableScheduling>>
     }
 
-    class HelloTest {
+    class CursadaGuaraniController {
         <<RestController>>
-        +test() ResponseEntity~String~
+        +getByNroDocumentoAndAnioAcademico(nroDocumento, anioAcademico) ResponseEntity
+    }
+
+    class MatriculadosController {
+        <<RestController>>
+        +search(MatriculadosRequest, Jwt) ResponseEntity
+        +getLectivos() ResponseEntity
+    }
+
+    class ArancelInputController {
+        <<RestController>>
+        +input(ArancelInputRequest) ResponseEntity
     }
 
     class AlumnoGuaraniController {
@@ -565,6 +568,60 @@ classDiagram
         +getByUbicacionPropuestaTipo204(ubicacion) List~PropuestaOfertaGuarani~
     }
 
+    class MatriculadosService {
+        <<Service>>
+        +getMatriculados(MatriculadosFiltro) MatriculadosResultado
+        +getAniosLectivos() List~Integer~
+    }
+
+    class GuaraniMatriculadosAdapter {
+        <<Component>>
+        +findCarreras(responsableAcademicaId, propuestaTipo, propuesta) List~CarreraMatriculada~
+        +findAlumnos(propuestas, ubicacionId, incluirPasivos) List~AlumnoMatriculado~
+        +findMaterias(alumnos, anioAcademico) List~MateriaMatriculada~
+    }
+
+    class ArancelInputService {
+        <<Service>>
+        +getInput(ArancelInputRequest) ArancelInputResponse
+    }
+
+    class PlanGuaraniService {
+        <<Service>>
+        +getByPlanVersionIn(planVersions) List~PlanGuarani~
+    }
+
+    class SecurityConfig {
+        <<Configuration>>
+        +securityFilterChain(http) SecurityFilterChain
+        +jwtDecoder(jwkSetUri, issuer) JwtDecoder
+    }
+
+    class PermisoEvaluator {
+        <<Component>>
+        +tiene(authentication, clave) boolean
+    }
+
+    class PermisosCacheService {
+        <<Service>>
+        +getPermisos(userId, token) Set~String~
+    }
+
+    class GuaraniScopeService {
+        <<Service>>
+        +puede(jwt, responsableAcademicaId, ubicacionId) boolean
+    }
+
+    class InternalTokenFilter {
+        <<Filter>>
+        +doFilterInternal(request, response, chain) void
+    }
+
+    class CoreCatalogsClient {
+        <<Service>>
+        +getUbicaciones() List~GuaraniUbicacionResponse~
+    }
+
     class AlumnoGuaraniScheduler {
         <<Component>>
         +generatePreuniversitarios() void
@@ -660,7 +717,7 @@ classDiagram
 
     class AuditConfiguration {
         <<Configuration>>
-        +auditRequestFilter(AuditProperties, AuditQueue) AuditRequestFilter
+        +auditRequestFilter(AuditProperties, AuditQueue, JwtDecoder) AuditRequestFilter
     }
 
     class AuditRequestFilter {
@@ -762,19 +819,35 @@ classDiagram
     RequisitoPresentadoGuaraniController --> RequisitoPresentadoGuaraniService : uses
     RequisitoTipoGuaraniController --> RequisitoTipoGuaraniService : uses
     UbicacionGuaraniService --> GetUbicacionesByUbicacionTipoUseCase : uses
+    CursadaGuaraniController --> CursadaGuaraniService : uses
+    MatriculadosController --> MatriculadosService : uses
+    MatriculadosController --> GuaraniScopeService : valida alcance
+    ArancelInputController --> ArancelInputService : uses
+    ArancelInputService --> AlumnoGuaraniService : consulta alumno
+    ArancelInputService --> CursadaGuaraniService : consulta cursadas y plan
+    MatriculadosService --> GuaraniMatriculadosAdapter : compone
+    GuaraniMatriculadosAdapter --> PlanGuaraniService : consulta planes
+    SecurityConfig --> InternalTokenFilter : registra
+    SecurityConfig --> PermisoEvaluator : habilita method security
+    PermisoEvaluator --> PermisosCacheService : consulta
+    GuaraniScopeService --> PermisosCacheService : consulta
+    GuaraniScopeService --> CoreCatalogsClient : mapea sedes
+    AuditConfiguration --> SecurityConfig : obtiene JwtDecoder
 ```
 
 ### Endpoints de la API
 
 | Método | Endpoint | Descripción |
 |--------|----------|-------------|
-| GET | `/api/tesoreria/guarani/hello/test` | Health check del servicio |
 | GET | `/api/tesoreria/guarani/alumno/{id}` | Obtiene un alumno por ID |
 | GET | `/api/tesoreria/guarani/alumno/propuestaTipo/{propuestaTipo}` | Obtiene alumnos por tipo de propuesta |
 | GET | `/api/tesoreria/guarani/alumno/propuestaTipo/{propuestaTipo}/fechaLimite/{fechaLimite}` | Obtiene alumnos por tipo de propuesta y fecha límite de inscripción |
 | GET | `/api/tesoreria/guarani/alumno/documento/{nroDocumento}` | Obtiene alumnos por número de documento; si el match exacto no devuelve nada, rebusca por la parte numérica |
 | GET | `/api/tesoreria/guarani/alumno/generate/personales/create/{nroDocumento}` | Crea los personales asociados a los alumnos del documento y devuelve `List<CreatePersonalesResponse>` |
-| GET | `/api/tesoreria/guarani/cursada/documento/{nroDocumento}/anioAcademico/{anioAcademico}` | Obtiene las cursadas vigentes del documento en el año académico (una fila por propuesta, plan, actividad y período lectivo); `200 []` si no hay coincidencias |
+| GET | `/api/tesoreria/guarani/cursada/documento/{nroDocumento}/anioAcademico/{anioAcademico}` | Obtiene las cursadas vigentes del documento en el año académico (una fila por propuesta, plan, actividad y período lectivo) con `alumno`, comisión, período lectivo y fecha de inscripción; `200 []` si no hay coincidencias |
+| POST | `/api/tesoreria/guarani/matriculados/search` | Devuelve los matriculados de facultad, sede y ciclo lectivo con estado, carrera/plan y materias; requiere el permiso `guarani.matriculados.consultar` y alcance sobre la facultad/sede |
+| GET | `/api/tesoreria/guarani/matriculados/lectivos` | Devuelve los años lectivos disponibles para matrícula |
+| POST | `/api/tesoreria/guarani/arancel/input` | Snapshot de sólo lectura para el cálculo de arancel de core: materias que cursa el alumno y todas las materias del plan, con año y período; sólo acepta `guarani.cursadas.servicio` |
 | GET | `/api/tesoreria/guarani/persona/{id}` | Obtiene una persona por ID |
 | GET | `/api/tesoreria/guarani/personaContacto/{id}` | Obtiene un contacto de persona por ID |
 | GET | `/api/tesoreria/guarani/personaDocumento/{id}` | Obtiene un documento de persona por ID |
@@ -810,7 +883,15 @@ src/
 │   ├── java/um/tesoreria/guarani/
 │   │   ├── GuaraniApplication.java
 │   │   ├── configuration/
-│   │   │   └── GuaraniConfiguration.java
+│   │   │   ├── GuaraniConfiguration.java
+│   │   │   └── security/
+│   │   │       ├── CoreCatalogsClient.java
+│   │   │       ├── GuaraniScopeService.java
+│   │   │       ├── InternalTokenFilter.java
+│   │   │       ├── PermisoEfectivoResponse.java
+│   │   │       ├── PermisoEvaluator.java
+│   │   │       ├── PermisosCacheService.java
+│   │   │       └── SecurityConfig.java
 │   │   ├── audit/
 │   │   │   ├── AuditConfiguration.java
 │   │   │   ├── AuditContext.java
@@ -823,8 +904,6 @@ src/
 │   │   │   ├── AuditQueue.java
 │   │   │   ├── AuditRequestFilter.java
 │   │   │   └── AuditSender.java
-│   │   ├── test/
-│   │   │   └── HelloTest.java
 │   │   ├── util/
 │   │   │   ├── Jsonifier.java
 │   │   │   └── Jsonifyable.java
@@ -879,12 +958,32 @@ src/
 │   │       │   └── ubicacionTipo/
 │   │       ├── cursadas/
 │   │       │   └── cursada/
+│   │       ├── matriculados/
+│   │       │   ├── application/
+│   │       │   │   ├── exception/MatriculadosException.java
+│   │       │   │   ├── service/MatriculadosService.java
+│   │       │   │   └── usecases/
+│   │       │   ├── domain/
+│   │       │   │   ├── model/
+│   │       │   │   └── ports/
+│   │       │   └── infrastructure/
+│   │       │       ├── client/adapter/GuaraniMatriculadosAdapter.java
+│   │       │       └── web/
+│   │       │           ├── controller/MatriculadosController.java
+│   │       │           ├── dto/
+│   │       │           └── mapper/MatriculadosDtoMapper.java
+│   │       ├── arancel/
+│   │       │   ├── application/service/ArancelInputService.java
+│   │       │   └── infrastructure/web/
+│   │       │       ├── controller/ArancelInputController.java
+│   │       │       └── dto/
 │   │       ├── propuestas/
 │   │       │   ├── propuesta/
 │   │       │   ├── propuestaTipo/
 │   │       │   ├── propuestaAspira/
 │   │       │   ├── propuestaOferta/
-│   │       │   └── propuestaResponsableAcademica/
+│   │       │   ├── propuestaResponsableAcademica/
+│   │       │   └── plan/
 │   │       ├── requisitos/
 │   │       │   ├── requisito/
 │   │       │   ├── requisitoPresentado/
@@ -895,10 +994,18 @@ src/
 └── test/
     ├── java/um/tesoreria/guarani/
     │   ├── GuaraniApplicationTests.java
-    │   └── audit/
-    │       ├── AuditDiffBuilderTest.java
-    │       ├── AuditQueueTest.java
-    │       └── AuditRequestFilterTest.java
+    │   ├── audit/
+    │   │   ├── AuditDiffBuilderTest.java
+    │   │   ├── AuditQueueTest.java
+    │   │   └── AuditRequestFilterTest.java
+    │   └── hexagonal/guarani/
+    │       ├── arancel/
+    │       │   ├── application/service/ArancelInputServiceTest.java
+    │       │   └── infrastructure/web/controller/ArancelInputControllerTest.java
+    │       └── matriculados/
+    │           ├── MatriculadoPostgresDevIT.java
+    │           ├── application/usecases/GetMatriculadosUseCaseImplTest.java
+    │           └── infrastructure/web/controller/MatriculadosControllerTest.java
     └── resources/
         └── application.yml
 ```
@@ -908,15 +1015,17 @@ src/
 | Tecnología | Versión | Propósito |
 |---|---|---|
 | Java | 25 | Lenguaje de programación |
-| Spring Boot | 4.1.2 | Framework principal |
-| Spring Cloud | 2025.1.4 | Microservicios |
+| Spring Boot | 4.2.0 | Framework principal |
+| Spring Cloud | 2026.0.0 | Microservicios |
+| Spring Security | - | Autenticación JWT y autorización por permiso |
+| OAuth2 Resource Server | - | Validación del JWT RS256 contra el JWKS de core |
 | Spring Data JPA | - | Persistencia ORM |
 | PostgreSQL | - | Base de datos relacional |
 | Consul Discovery | - | Service discovery |
 | OpenFeign | - | Clientes HTTP declarativos |
 | Caffeine | - | Caché en memoria |
 | Auditoría | - | Filtro HTTP + listeners Hibernate con cola en memoria |
-| SpringDoc OpenAPI | 3.1.1 | Documentación de APIs |
+| SpringDoc OpenAPI | 3.3.0 | Documentación de APIs |
 | Lombok | - | Reducción de boilerplate |
 | Maven | 3+ | Build tool |
 
@@ -926,6 +1035,7 @@ src/
 - **Maven 3.x** (o usar el wrapper `./mvnw`)
 - **PostgreSQL** (base de datos, esquema `negocio`)
 - **Consul** (para service discovery)
+- **Tesoreria Core Service** (JWKS, permisos efectivos y catálogos de sedes; además del procesamiento y la creación de personales/preuniversitarios)
 - **Servicio de Auditoría** (para el envío de eventos cuando `TESORERIA_AUDIT_MODE=SEND`; opcional en `OFF`/`LOG`)
 - **Docker** (opcional, para contenedor)
 
@@ -963,12 +1073,24 @@ Las propiedades se definen en `bootstrap.yml` y pueden sobrescribirse por variab
 | `APP_USERNAME` | `username` | Usuario de PostgreSQL |
 | `APP_PASSWORD` | `password` | Contraseña de PostgreSQL |
 | `APP_TESTING` | `false` | Desactiva el scheduler programado para entornos de prueba |
+| `APP_JWT_JWK_SET_URI` | `http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks` | JWKS de core con el que se validan los JWT |
+| `APP_INTERNAL_TOKEN` | `dev-internal-token` | Token de servicio que core envía en `X-Internal-Token` |
+| `APP_CORE_BASE_URL` | `http://tesoreria-core-service:8092/api/tesoreria/core` | Base URL de core para permisos efectivos y catálogos de sedes |
 
 El servicio se registra en Consul con:
 - **Nombre:** `tesoreria-guarani-service`
 - **Tags:** `tesoreria`, `guarani`
 - **Health check:** `/actuator/health/readiness`; si el chequeo queda en estado crítico durante 5 minutos, el registro se poda (deregistra)
 - **Resolución de instancias:** `query-passing: true`, por lo que Feign/LoadBalancer solo resuelven instancias de otros servicios cuyos checks están en estado `passing`
+
+### Seguridad
+
+El módulo Guaraní es un resource server OAuth2: valida el JWT RS256 contra el JWKS de core (`APP_JWT_JWK_SET_URI`) y exige identidad en todos los endpoints bajo `/api/tesoreria/guarani/**`. Ningún endpoint de la API queda público; sólo `/actuator/health`.
+
+- **JWT de usuario:** el `sub` debe ser el `userId` numérico; los roles llegan en el claim `roles` (se convierten a `ROLE_*`). El claim `login` se usa para la auditoría y los claims `responsableAcademicaId` y `geograficaId` para el alcance por facultad y sede.
+- **Permisos:** se resuelven con `GET /permisoEfectivo/usuario/{userId}` de core, se cachean 2 minutos y se evalúan con `@PreAuthorize` a través de `@permisoEvaluator`. Si core no responde, se deniega (fail-closed). Claves usadas: `guarani.catalogos.consultar`, `guarani.datos_personales.consultar`, `guarani.pendientes.consultar`, `guarani.pendientes.crear`, `guarani.beneficios.consultar`, `guarani.cursadas.consultar` y `guarani.matriculados.consultar`. La administración de claves, roles y overrides vive en `tesoreria-core-service`.
+- **Alcance:** `GuaraniScopeService` valida que la facultad solicitada coincida con el claim `responsableAcademicaId` y que la sede pertenezca al `geograficaId` del usuario (mapeo Guaraní ↔ Tesium en core). El permiso `guarani.alcance.global` desactiva el acotamiento.
+- **Llamado interno core → Guaraní:** `cursada` y `arancel` aceptan el header `X-Internal-Token` con el valor de `APP_INTERNAL_TOKEN`; se autentica como servicio con la autoridad `guarani.cursadas.servicio`. No reemplaza al JWT de usuario: si hay Bearer válido, ese tiene prioridad.
 
 ### Auditoría
 
@@ -992,7 +1114,7 @@ La auditoría se envía al servicio de auditoría configurado en `TESORERIA_AUDI
 | `TESORERIA_AUDIT_INCLUDE_PREFIXES` | `/api/tesoreria/guarani` | Prefijos de path que se auditan |
 
 - **Qué se audita:** requests bajo los prefijos incluidos — `GET` con `access-events` activo y métodos mutantes con `request-events` activo — y escrituras de entidades. Se excluyen `/actuator`, `/error`, `/swagger-ui` y `/v3/api-docs`.
-- **Identidad:** el actor se toma de `X-User-Id` (o el legacy `X-Usuario-Id`) y `X-Usuario-Login`; sin esos headers el evento queda como `ANONYMOUS` con `actor_trust=CLIENT`. La correlación usa `X-Request-Id` (se genera si falta) y la IP sale de `X-Forwarded-For` o del socket.
+- **Identidad:** el actor se toma del `sub` numérico y del claim `login` del JWT; si no hay JWT válido se usan `X-User-Id` (o el legacy `X-Usuario-Id`) y `X-Usuario-Login`, y sin esos headers el evento queda como `ANONYMOUS` con `actor_trust=CLIENT`. La correlación usa `X-Request-Id` (se genera si falta) y la IP sale de `X-Forwarded-For` o del socket.
 - **Entrega:** `POST {url}/api/tesoreria/auditoria/evento/lote` con `X-API-Key`. Los errores de transporte y los `5xx` se reintentan hasta `max-attempts`; los lotes con `400`/`401`/`403`/`422` se descartan y se loguean. Si `url` o `api-key` están vacíos no se envía nada y los eventos permanecen en la cola.
 - **Límites:** la cola es en memoria (sin outbox); si el proceso termina con eventos pendientes, se pierden. Los tests fijan `tesoreria.audit.mode=OFF` en `src/test/resources/application.yml`.
 
@@ -1003,6 +1125,8 @@ La documentación interactiva de la API está disponible en:
 - **Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
 - **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
 - **Actuator:** `http://localhost:8080/actuator`
+
+Salvo `/actuator/health`, la API y Swagger UI requieren `Authorization: Bearer <JWT>` emitido por core. Las llamadas internas de core pueden usar `X-Internal-Token` en `cursada` y `arancel`.
 
 ## Licencia
 

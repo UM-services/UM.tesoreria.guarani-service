@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -37,6 +39,7 @@ public class AuditRequestFilter extends OncePerRequestFilter {
 
     private final AuditProperties properties;
     private final AuditQueue queue;
+    private final JwtDecoder jwtDecoder;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -60,10 +63,11 @@ public class AuditRequestFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
+        Jwt jwt = jwt(request);
         AuditContext.Data data = new AuditContext.Data(
                 correlationId(request),
-                actorId(request),
-                header(request, HEADER_LOGIN),
+                actorId(request, jwt),
+                actorLogin(request, jwt),
                 clientIp(request),
                 request.getMethod(),
                 path(request));
@@ -139,7 +143,14 @@ public class AuditRequestFilter extends OncePerRequestFilter {
         return header == null || header.isBlank() ? UUID.randomUUID().toString() : header;
     }
 
-    private Long actorId(HttpServletRequest request) {
+    private Long actorId(HttpServletRequest request, Jwt jwt) {
+        if (jwt != null && jwt.getSubject() != null) {
+            try {
+                return Long.valueOf(jwt.getSubject());
+            } catch (NumberFormatException e) {
+                log.debug("JWT sin subject numérico: {}", jwt.getSubject());
+            }
+        }
         String header = header(request, HEADER_USER_ID);
         if (header == null || header.isBlank()) {
             header = header(request, HEADER_USER_ID_LEGACY);
@@ -151,6 +162,28 @@ public class AuditRequestFilter extends OncePerRequestFilter {
             return Long.valueOf(header.trim());
         } catch (NumberFormatException e) {
             log.debug("Header de usuario inválido: {}", header);
+            return null;
+        }
+    }
+
+    private String actorLogin(HttpServletRequest request, Jwt jwt) {
+        if (jwt != null) {
+            String login = jwt.getClaimAsString("login");
+            if (login != null && !login.isBlank()) {
+                return login;
+            }
+        }
+        return header(request, HEADER_LOGIN);
+    }
+
+    private Jwt jwt(HttpServletRequest request) {
+        String authorization = request.getHeader("Authorization");
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return null;
+        }
+        try {
+            return jwtDecoder.decode(authorization.substring(7));
+        } catch (RuntimeException e) {
             return null;
         }
     }

@@ -20,7 +20,8 @@ public class AuditConfiguration {
 
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE + 10)
-    AuditRequestFilter auditRequestFilter(AuditProperties properties, AuditQueue queue) {
-        return new AuditRequestFilter(properties, queue);
+    AuditRequestFilter auditRequestFilter(AuditProperties properties, AuditQueue queue,
+                                          org.springframework.security.oauth2.jwt.JwtDecoder jwtDecoder) {
+        return new AuditRequestFilter(properties, queue, jwtDecoder);
     }
 }

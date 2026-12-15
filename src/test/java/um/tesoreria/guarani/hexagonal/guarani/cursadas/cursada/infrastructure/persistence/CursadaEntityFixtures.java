@@ -11,6 +11,7 @@ import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.pe
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.PeriodoLectivoGuaraniEntity;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 
 /**
  * Datos sintéticos en memoria para los tests de persistencia. No son datos de Guaraní.
@@ -33,7 +34,8 @@ public final class CursadaEntityFixtures {
                 .elementoRel(actividad).periodoLectivoRel(lectivo).build();
         var alumno = AlumnoGuaraniEntity.builder().alumno(100 + id).propuesta(propuesta).anioCursada(anioCursada).build();
         return InscripcionCursadaGuaraniEntity.builder().inscripcion(id).comision(comision.getComision()).alumno(alumno.getAlumno())
-                .planVersion(planVersion).estado("A").comisionRel(comision).alumnoRel(alumno).build();
+                .planVersion(planVersion).estado("A").comisionRel(comision).alumnoRel(alumno)
+                .fechaInscripcion(OffsetDateTime.parse("2026-02-10T10:15:30-03:00")).build();
     }
 
     public static ElementoPlanGuaraniEntity elementoPlan(int id, int planVersion, int elemento, Short anioDeCursada) {

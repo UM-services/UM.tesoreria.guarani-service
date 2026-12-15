@@ -17,6 +17,7 @@ public class ComisionGuaraniEntity {
 
     private Integer elemento;
     private Integer periodoLectivo;
+    private String nombre;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "elemento", insertable = false, updatable = false)

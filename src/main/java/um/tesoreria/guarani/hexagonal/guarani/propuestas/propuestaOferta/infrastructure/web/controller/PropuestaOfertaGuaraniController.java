@@ -1,5 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaOferta.infrastructure.web.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaOferta.infrast
 @RestController
 @RequestMapping("/api/tesoreria/guarani/propuestaOferta")
 @RequiredArgsConstructor
+@PreAuthorize("@permisoEvaluator.tiene(authentication, 'guarani.pendientes.consultar')")
 public class PropuestaOfertaGuaraniController {
     private final PropuestaOfertaGuaraniService service;
     private final PropuestaOfertaGuaraniDtoMapper mapper;

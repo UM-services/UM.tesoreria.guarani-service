@@ -1,6 +1,8 @@
 package um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
+
+import java.time.OffsetDateTime;
 import lombok.*;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.persistence.entity.AlumnoGuaraniEntity;
 
@@ -22,6 +24,9 @@ public class InscripcionCursadaGuaraniEntity {
 
     @Column(columnDefinition = "bpchar")
     private String estado;
+
+    @Column(name = "fecha_inscripcion")
+    private OffsetDateTime fechaInscripcion;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "comision", insertable = false, updatable = false)
