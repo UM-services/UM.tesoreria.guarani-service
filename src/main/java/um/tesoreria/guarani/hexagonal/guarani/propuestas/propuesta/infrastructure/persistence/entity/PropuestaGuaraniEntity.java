@@ -2,11 +2,8 @@ package um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructu
 
 import jakarta.persistence.*;
 import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaTipo.infrastructure.persistence.entity.PropuestaTipoGuaraniEntity;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaResponsableAcademica.infrastructure.persistence.entity.PropuestaResponsableAcademicaGuaraniEntity;
 
 import java.time.LocalDate;
-import java.util.List;
 
 @Getter
 @Setter
@@ -25,10 +22,6 @@ public class PropuestaGuaraniEntity {
     private String codigo;
     private Integer propuestaTipo;
 
-    @OneToOne(optional = true)
-    @JoinColumn(name = "propuestaTipo", referencedColumnName = "propuestaTipo", insertable = false, updatable = false)
-    private PropuestaTipoGuaraniEntity propuestaTipoRel;
-
     @Column(columnDefinition = "bpchar")
     private String publica;
 
@@ -38,13 +31,10 @@ public class PropuestaGuaraniEntity {
     private Integer escalaCumplimiento;
     private Integer documentoBaja;
     private LocalDate fechaBaja;
-        private Short aTermino;
+    private Short aTermino;
     private Integer entidad;
 
     @Column(columnDefinition = "bpchar")
     private String estado;
-
-    @OneToMany(mappedBy = "propuestaRel")
-    private List<PropuestaResponsableAcademicaGuaraniEntity> responsablesAcademicas;
 
 }

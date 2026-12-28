@@ -1,16 +1,15 @@
 package um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.infrastructure.web.mapper;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.infrastructure.web.mapper.RequisitoGuaraniDtoMapper;
 import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.domain.model.RequisitoPresentadoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.domain.model.RequisitoPresentadoRequisito;
+import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.domain.model.RequisitoPresentadoTipoResumen;
 import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.infrastructure.web.dto.RequisitoPresentadoGuaraniResponse;
+import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.infrastructure.web.dto.RequisitoPresentadoRequisitoResponse;
+import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.infrastructure.web.dto.RequisitoPresentadoTipoResponse;
 
 @Component
-@RequiredArgsConstructor
 public class RequisitoPresentadoGuaraniDtoMapper {
-
-    private final RequisitoGuaraniDtoMapper requisitoGuaraniDtoMapper;
 
     public RequisitoPresentadoGuaraniResponse toResponse(RequisitoPresentadoGuarani domain) {
         if (domain == null) return null;
@@ -23,7 +22,38 @@ public class RequisitoPresentadoGuaraniDtoMapper {
                 .fechaAlta(domain.getFechaAlta())
                 .requisitoDigital(domain.getRequisitoDigital())
                 .observaciones(domain.getObservaciones())
-                .requisitoRel(requisitoGuaraniDtoMapper.toResponse(domain.getRequisitoRel()))
+                .requisitoRel(toResponse(domain.getRequisitoRel()))
+                .build();
+    }
+
+    private RequisitoPresentadoRequisitoResponse toResponse(RequisitoPresentadoRequisito domain) {
+        if (domain == null) return null;
+        return RequisitoPresentadoRequisitoResponse.builder()
+                .requisito(domain.getRequisito())
+                .nombre(domain.getNombre())
+                .requisitoTipo(domain.getRequisitoTipo())
+                .requisitoTipoRel(toResponse(domain.getRequisitoTipoRel()))
+                .requisitoSubordinadoDe(domain.getRequisitoSubordinadoDe())
+                .descripcion(domain.getDescripcion())
+                .regla(domain.getRegla())
+                .cacheable(domain.getCacheable())
+                .requisitoIngreso(domain.getRequisitoIngreso())
+                .activo(domain.getActivo())
+                .tipoDocumentoDigital(domain.getTipoDocumentoDigital())
+                .requisitoEgreso(domain.getRequisitoEgreso())
+                .aplicaABecas(domain.getAplicaABecas())
+                .build();
+    }
+
+    private RequisitoPresentadoTipoResponse toResponse(RequisitoPresentadoTipoResumen domain) {
+        if (domain == null) return null;
+        return RequisitoPresentadoTipoResponse.builder()
+                .requisitoTipo(domain.getRequisitoTipo())
+                .nombre(domain.getNombre())
+                .descripcion(domain.getDescripcion())
+                .regla(domain.getRegla())
+                .publico(domain.getPublico())
+                .icono(domain.getIcono())
                 .build();
     }
 }

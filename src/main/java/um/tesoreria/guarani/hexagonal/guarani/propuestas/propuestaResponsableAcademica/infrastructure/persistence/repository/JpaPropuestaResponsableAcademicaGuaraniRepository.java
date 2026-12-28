@@ -10,6 +10,5 @@ import java.util.List;
 public interface JpaPropuestaResponsableAcademicaGuaraniRepository extends JpaRepository<PropuestaResponsableAcademicaGuaraniEntity, PropuestaResponsableAcademicaGuaraniEntity.CompositeId> {
     List<PropuestaResponsableAcademicaGuaraniEntity> findAllByResponsableAcademica(Integer responsableAcademica);
 
-    List<PropuestaResponsableAcademicaGuaraniEntity> findAllByResponsableAcademicaAndPropuestaRel_PropuestaTipo(
-            Integer responsableAcademica, Integer propuestaTipo);
+    List<PropuestaResponsableAcademicaGuaraniEntity> findAllByPropuesta(Integer propuesta);
 }

@@ -19,6 +19,8 @@
 - The application entrypoint is `src/main/java/um/tesoreria/guarani/GuaraniApplication.java`; cross-cutting activation is in `configuration/GuaraniConfiguration.java` (`@EnableFeignClients` and `@EnableScheduling`).
 - Feature modules live under `hexagonal/guarani/` and follow `domain` (models and ports), `application` (services/use cases), and `infrastructure` (web, persistence, clients, schedulers) boundaries.
 - Keep domain/application code independent of HTTP and JPA. Controllers map DTOs, persistence adapters map JPA entities, and repository interfaces in `domain/ports/out` are implemented under infrastructure.
+- Cross-slice composition: a slice only uses its own domain/ports; when it needs data from another slice it defines an outbound port (`domain/ports/out`) and an infrastructure adapter that consumes the owner slice's public `domain/ports/in` (or an ID/read model). Never import another slice's entities, models, repositories, services or web DTOs.
+- `CrossSliceArchitectureGuardTest` (architecture) enforces the layers, cross-slice policy, controller/entity separation, absence of `@Query`/`@EntityGraph` and empty shrink-only baselines (`src/test/resources/architecture/`); do not add entries to the baselines.
 - Existing REST routes are rooted at `/api/tesoreria/guarani`; API documentation is exposed at `/swagger-ui/index.html` and `/v3/api-docs` when the service is running.
 
 ## Permissions (Feature Gating)

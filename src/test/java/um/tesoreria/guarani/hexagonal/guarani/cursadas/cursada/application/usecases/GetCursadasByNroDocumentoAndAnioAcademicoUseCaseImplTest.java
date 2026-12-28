@@ -5,9 +5,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByNroDocumentoUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.CursadaGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.ports.out.CursadaAlumnoGateway;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.ports.out.CursadaGuaraniRepository;
 
 import java.util.List;
@@ -26,7 +25,7 @@ class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImplTest {
     private static final Integer ANIO = 2026;
 
     @Mock
-    private GetAlumnosByNroDocumentoUseCase getAlumnosByNroDocumentoUseCase;
+    private CursadaAlumnoGateway cursadaAlumnoGateway;
 
     @Mock
     private CursadaGuaraniRepository repository;
@@ -41,7 +40,7 @@ class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImplTest {
      */
     @Test
     void returnsEmptyWhenTheDocumentHasNoAlumnos() {
-        when(getAlumnosByNroDocumentoUseCase.getByNroDocumento(DOCUMENTO)).thenReturn(List.of());
+        when(cursadaAlumnoGateway.findAlumnoIdsByNroDocumento(DOCUMENTO)).thenReturn(List.of());
 
         assertThat(useCase.getByNroDocumentoAndAnioAcademico(DOCUMENTO, ANIO)).isEmpty();
 
@@ -55,8 +54,8 @@ class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImplTest {
      */
     @Test
     void discardsPersonasWithoutAlumno() {
-        when(getAlumnosByNroDocumentoUseCase.getByNroDocumento(DOCUMENTO))
-                .thenReturn(List.of(AlumnoGuarani.builder().persona(4500).build()));
+        when(cursadaAlumnoGateway.findAlumnoIdsByNroDocumento(DOCUMENTO))
+                .thenReturn(List.of());
 
         assertThat(useCase.getByNroDocumentoAndAnioAcademico(DOCUMENTO, ANIO)).isEmpty();
 
@@ -70,8 +69,8 @@ class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImplTest {
      */
     @Test
     void returnsEmptyWhenTheAlumnoHasNoCursadasInTheYear() {
-        when(getAlumnosByNroDocumentoUseCase.getByNroDocumento(DOCUMENTO))
-                .thenReturn(List.of(AlumnoGuarani.builder().alumno(1).persona(4500).build()));
+        when(cursadaAlumnoGateway.findAlumnoIdsByNroDocumento(DOCUMENTO))
+                .thenReturn(List.of(1));
         when(repository.findAllByAlumnoInAndAnioAcademico(Set.of(1), ANIO)).thenReturn(List.of());
 
         assertThat(useCase.getByNroDocumentoAndAnioAcademico(DOCUMENTO, ANIO)).isEmpty();
@@ -84,11 +83,7 @@ class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImplTest {
      */
     @Test
     void queriesEveryAlumnoOnce() {
-        when(getAlumnosByNroDocumentoUseCase.getByNroDocumento(DOCUMENTO)).thenReturn(List.of(
-                AlumnoGuarani.builder().alumno(1).persona(4500).build(),
-                AlumnoGuarani.builder().alumno(2).persona(4500).build(),
-                AlumnoGuarani.builder().alumno(2).persona(4500).build(),
-                AlumnoGuarani.builder().persona(4600).build()));
+        when(cursadaAlumnoGateway.findAlumnoIdsByNroDocumento(DOCUMENTO)).thenReturn(List.of(1, 2, 2));
         when(repository.findAllByAlumnoInAndAnioAcademico(any(), any())).thenReturn(List.of());
 
         useCase.getByNroDocumentoAndAnioAcademico(DOCUMENTO, ANIO);
@@ -153,8 +148,8 @@ class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImplTest {
     }
 
     private void stubAlumno() {
-        when(getAlumnosByNroDocumentoUseCase.getByNroDocumento(DOCUMENTO))
-                .thenReturn(List.of(AlumnoGuarani.builder().alumno(1).persona(4500).build()));
+        when(cursadaAlumnoGateway.findAlumnoIdsByNroDocumento(DOCUMENTO))
+                .thenReturn(List.of(1));
     }
 
     private static CursadaGuarani cursada(int inscripcion, int propuesta, int planVersion, String codigo, int periodoLectivo) {

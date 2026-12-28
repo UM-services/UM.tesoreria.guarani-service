@@ -8,6 +8,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.persistence.entity.AlumnoGuaraniEntity;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.persona.infrastructure.persistence.entity.PersonaGuaraniEntity;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.personaDocumento.infrastructure.persistence.entity.PersonaDocumentoGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.application.service.CursadaGuaraniService;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.CursadaGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PeriodoCursada;
@@ -143,7 +146,7 @@ class CursadaPostgresDevIT {
                     Set.of(219), Set.of(elemento.getElemento()));
             var comisionAnual = inscripcion(1, 219, elemento.getElemento(), elemento.getCodigo(), 856, 1, "Anual", 5, null);
 
-            var cursada = mapper.toDomain(comisionAnual, planes, null, null, Map.of());
+            var cursada = mapper.toDomain(comisionAnual, planes, null, null, null, Map.of(), null);
 
             assertThat(planes).as(elemento.getCodigo()).isNotEmpty();
             assertThat(cursada.getPeriodo()).as(elemento.getCodigo()).isEqualTo(esperado.get(elemento.getCodigo()));
@@ -155,9 +158,7 @@ class CursadaPostgresDevIT {
         var pagina = jpaInscripcionRepository.findAll(PageRequest.of(0, PAGINA, Sort.by(Sort.Direction.DESC, "inscripcion")));
         return pagina.stream()
                 .filter(i -> "A".equals(i.getEstado()))
-                .filter(i -> i.getAlumnoRel().getPersonaRel() != null
-                        && i.getAlumnoRel().getPersonaRel().getDocumentoPrincipalRel() != null
-                        && i.getAlumnoRel().getPersonaRel().getDocumentoPrincipalRel().getNroDocumento() != null)
+                .filter(i -> i.getAlumno() != null && documentoDe(i) != null)
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("No hay una inscripción aceptada con documento en las últimas " + PAGINA));
     }
@@ -166,7 +167,16 @@ class CursadaPostgresDevIT {
         return inscripcion.getComisionRel().getPeriodoLectivoRel().getPeriodoRel().getAnioAcademico().intValueExact();
     }
 
-    private static String documentoDe(InscripcionCursadaGuaraniEntity inscripcion) {
-        return inscripcion.getAlumnoRel().getPersonaRel().getDocumentoPrincipalRel().getNroDocumento();
+    private String documentoDe(InscripcionCursadaGuaraniEntity inscripcion) {
+        var alumno = entityManager.find(AlumnoGuaraniEntity.class, inscripcion.getAlumno());
+        if (alumno == null || alumno.getPersona() == null) {
+            return null;
+        }
+        var persona = entityManager.find(PersonaGuaraniEntity.class, alumno.getPersona());
+        if (persona == null || persona.getDocumentoPrincipal() == null) {
+            return null;
+        }
+        var documento = entityManager.find(PersonaDocumentoGuaraniEntity.class, persona.getDocumentoPrincipal());
+        return documento == null ? null : documento.getNroDocumento();
     }
 }

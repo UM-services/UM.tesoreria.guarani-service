@@ -1,16 +1,11 @@
 package um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.infrastructure.persistence.mapper;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.infrastructure.persistence.mapper.RequisitoGuaraniMapper;
 import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.domain.model.RequisitoPresentadoGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.infrastructure.persistence.entity.RequisitoPresentadoGuaraniEntity;
 
 @Component
-@RequiredArgsConstructor
 public class RequisitoPresentadoMapper {
-
-    private final RequisitoGuaraniMapper requisitoGuaraniMapper;
 
     public RequisitoPresentadoGuaraniEntity toEntity(RequisitoPresentadoGuarani domain) {
         if (domain == null) return null;
@@ -23,7 +18,6 @@ public class RequisitoPresentadoMapper {
                 .fechaAlta(domain.getFechaAlta())
                 .requisitoDigital(domain.getRequisitoDigital())
                 .observaciones(domain.getObservaciones())
-                .requisitoRel(requisitoGuaraniMapper.toEntity(domain.getRequisitoRel()))
                 .build();
     }
 
@@ -38,7 +32,6 @@ public class RequisitoPresentadoMapper {
                 .fechaAlta(entity.getFechaAlta())
                 .requisitoDigital(entity.getRequisitoDigital())
                 .observaciones(entity.getObservaciones())
-                .requisitoRel(requisitoGuaraniMapper.toDomain(entity.getRequisitoRel()))
                 .build();
     }
 }

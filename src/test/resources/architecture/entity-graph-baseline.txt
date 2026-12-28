@@ -1,0 +1,1 @@
+# Baseline explícita de @EntityGraph previos (Fase 0). No agregar nuevos.

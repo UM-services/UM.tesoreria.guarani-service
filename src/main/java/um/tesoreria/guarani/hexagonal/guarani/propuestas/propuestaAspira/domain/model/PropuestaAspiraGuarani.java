@@ -1,11 +1,10 @@
 package um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaAspira.domain.model;
 
-import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.persona.domain.model.PersonaGuarani;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+
+import lombok.*;
 
 @Getter
 @Setter
@@ -15,7 +14,7 @@ import java.time.OffsetDateTime;
 public class PropuestaAspiraGuarani {
     private Integer propuestaAspira;
     private Integer persona;
-    private PersonaGuarani personaRel;
+    private AspirantePersona personaRel;
     private Integer periodoInsc;
     private BigDecimal anioAcademico;
     private Integer propuesta;

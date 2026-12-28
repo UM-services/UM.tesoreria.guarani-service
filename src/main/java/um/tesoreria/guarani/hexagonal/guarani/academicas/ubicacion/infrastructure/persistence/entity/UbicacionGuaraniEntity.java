@@ -2,7 +2,6 @@ package um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacion.infrastructu
 
 import jakarta.persistence.*;
 import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacionTipo.infrastructure.persistence.entity.UbicacionTipoGuaraniEntity;
 
 import java.math.BigDecimal;
 
@@ -22,10 +21,6 @@ public class UbicacionGuaraniEntity {
 
     @Column(name = "ubicacion_tipo")
     private Integer ubicacionTipo;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ubicacion_tipo", referencedColumnName = "ubicacion_tipo", insertable = false, updatable = false)
-    private UbicacionTipoGuaraniEntity ubicacionTipoRel;
 
     private Integer localidad;
     private String calle;

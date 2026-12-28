@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PeriodoCursada;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.entity.PropuestaGuaraniEntity;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -19,6 +19,14 @@ class CursadaGuaraniMapperTest {
 
     private static final Short ANIO_CURSADA = 2;
 
+    private um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.CursadaGuarani toDomain(
+            um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.InscripcionCursadaGuaraniEntity inscripcion,
+            List<um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.ElementoPlanGuaraniEntity> planes,
+            Integer propuesta, String propuestaNombre, Integer responsableAcademica,
+            Map<Integer, String> nombresPeriodo, Short anioCursada) {
+        return mapper.toDomain(inscripcion, planes, propuesta, propuestaNombre, responsableAcademica, nombresPeriodo, anioCursada);
+    }
+
     /*
      * protects: cada campo del contrato sale de la columna correcta, y el período sale del id genérico.
      * fails_when: se cruzan campos (por ejemplo nombre de actividad y de propuesta), el período no se traduce
@@ -28,9 +36,9 @@ class CursadaGuaraniMapperTest {
     @Test
     void mapsEveryContractField() {
         var inscripcion = inscripcion(11, 7, 40, "ACT-1", 4321, 3, "2do Cuatrimestre", 345, ANIO_CURSADA);
-        var propuesta = PropuestaGuaraniEntity.builder().propuesta(345).nombre("Propuesta sintética").build();
 
-        var cursada = mapper.toDomain(inscripcion, List.of(elementoPlan(1, 7, 40, (short) 1)), propuesta, 12, Map.of());
+        var cursada = toDomain(inscripcion, List.of(elementoPlan(1, 7, 40, (short) 1)),
+                345, "Propuesta sintética", 12, Map.of(), ANIO_CURSADA);
 
         assertThat(cursada.getInscripcion()).isEqualTo(11);
         assertThat(cursada.getResponsableAcademica()).isEqualTo(12);
@@ -57,11 +65,13 @@ class CursadaGuaraniMapperTest {
     void anioPlanIsNullWhenItCannotBeDetermined() {
         var inscripcion = inscripcion(11, 7, 40, "ACT-1", 4321, 1, "Anual", 345, ANIO_CURSADA);
 
-        assertThat(mapper.toDomain(inscripcion, List.of(), null, null, Map.of()).getAnioPlan()).isNull();
-        assertThat(mapper.toDomain(inscripcion,
-                List.of(elementoPlan(1, 7, 40, (short) 1), elementoPlan(2, 7, 40, (short) 2)), null, null, Map.of()).getAnioPlan()).isNull();
-        assertThat(mapper.toDomain(inscripcion,
-                List.of(elementoPlan(1, 7, 40, (short) 1), elementoPlan(2, 7, 40, null)), null, null, Map.of()).getAnioPlan()).isNull();
+        assertThat(toDomain(inscripcion, List.of(), null, null, null, Map.of(), ANIO_CURSADA).getAnioPlan()).isNull();
+        assertThat(toDomain(inscripcion,
+                List.of(elementoPlan(1, 7, 40, (short) 1), elementoPlan(2, 7, 40, (short) 2)),
+                null, null, null, Map.of(), ANIO_CURSADA).getAnioPlan()).isNull();
+        assertThat(toDomain(inscripcion,
+                List.of(elementoPlan(1, 7, 40, (short) 1), elementoPlan(2, 7, 40, null)),
+                null, null, null, Map.of(), ANIO_CURSADA).getAnioPlan()).isNull();
     }
 
     /*
@@ -73,8 +83,9 @@ class CursadaGuaraniMapperTest {
     void anioPlanIsTheValueWhenAllRevisionsAgree() {
         var inscripcion = inscripcion(11, 7, 40, "ACT-1", 4321, 1, "Anual", 345, ANIO_CURSADA);
 
-        var cursada = mapper.toDomain(inscripcion,
-                List.of(elementoPlan(1, 7, 40, (short) 3), elementoPlan(2, 7, 40, (short) 3)), null, null, Map.of());
+        var cursada = toDomain(inscripcion,
+                List.of(elementoPlan(1, 7, 40, (short) 3), elementoPlan(2, 7, 40, (short) 3)),
+                null, null, null, Map.of(), ANIO_CURSADA);
 
         assertThat(cursada.getAnioPlan()).isEqualTo(3);
     }
@@ -88,7 +99,7 @@ class CursadaGuaraniMapperTest {
     void nullablesStayNull() {
         var inscripcion = inscripcion(11, 7, 40, "ACT-1", 4321, 1, "Anual", 345, null);
 
-        var cursada = mapper.toDomain(inscripcion, List.of(), null, null, Map.of());
+        var cursada = toDomain(inscripcion, List.of(), null, null, null, Map.of(), null);
 
         assertThat(cursada.getPropuestaNombre()).isNull();
         assertThat(cursada.getAnioCursada()).isNull();
@@ -116,7 +127,7 @@ class CursadaGuaraniMapperTest {
         var inscripcion = inscripcion(11, 219, 40, codigo, 856, 1, "Anual", 5, null);
         var planes = List.of(elementoPlan(1, 219, 40, anio, periodoPlan));
 
-        var cursada = mapper.toDomain(inscripcion, planes, null, null, NOMBRES_PERIODO);
+        var cursada = toDomain(inscripcion, planes, null, null, null, NOMBRES_PERIODO, null);
 
         assertThat(cursada.getPeriodo()).isEqualTo(esperado);
         assertThat(cursada.getPeriodoNombre()).isEqualTo(nombreEsperado);
@@ -134,10 +145,12 @@ class CursadaGuaraniMapperTest {
     void periodoFallsBackToTheComisionWhenThePlanDoesNotDefineOne() {
         var inscripcion = inscripcion(11, 7, 40, "ACT-1", 4321, 2, "1er Cuatrimestre", 345, ANIO_CURSADA);
 
-        var sinPlan = mapper.toDomain(inscripcion, List.of(), null, null, NOMBRES_PERIODO);
-        var nuloEnPlan = mapper.toDomain(inscripcion, List.of(elementoPlan(1, 7, 40, (short) 1, null)), null, null, NOMBRES_PERIODO);
-        var enDesacuerdo = mapper.toDomain(inscripcion,
-                List.of(elementoPlan(1, 7, 40, (short) 1, 4), elementoPlan(2, 7, 40, (short) 1, 5)), null, null, NOMBRES_PERIODO);
+        var sinPlan = toDomain(inscripcion, List.of(), null, null, null, NOMBRES_PERIODO, ANIO_CURSADA);
+        var nuloEnPlan = toDomain(inscripcion, List.of(elementoPlan(1, 7, 40, (short) 1, null)),
+                null, null, null, NOMBRES_PERIODO, ANIO_CURSADA);
+        var enDesacuerdo = toDomain(inscripcion,
+                List.of(elementoPlan(1, 7, 40, (short) 1, 4), elementoPlan(2, 7, 40, (short) 1, 5)),
+                null, null, null, NOMBRES_PERIODO, ANIO_CURSADA);
 
         for (var cursada : List.of(sinPlan, nuloEnPlan, enDesacuerdo)) {
             assertThat(cursada.getPeriodo()).isEqualTo(PeriodoCursada.PRIMER_SEMESTRE);
@@ -155,8 +168,10 @@ class CursadaGuaraniMapperTest {
     void untranslatedPlanPeriodIsOtroAndAMissingNameIsNull() {
         var inscripcion = inscripcion(11, 219, 40, "ACT-6", 856, 1, "Anual", 5, null);
 
-        var mensual = mapper.toDomain(inscripcion, List.of(elementoPlan(1, 219, 40, (short) 6, 18)), null, null, NOMBRES_PERIODO);
-        var sinNombre = mapper.toDomain(inscripcion, List.of(elementoPlan(1, 219, 40, (short) 2, 5)), null, null, Map.of());
+        var mensual = toDomain(inscripcion, List.of(elementoPlan(1, 219, 40, (short) 6, 18)),
+                null, null, null, NOMBRES_PERIODO, null);
+        var sinNombre = toDomain(inscripcion, List.of(elementoPlan(1, 219, 40, (short) 2, 5)),
+                null, null, null, Map.of(), null);
 
         assertThat(mensual.getPeriodo()).isEqualTo(PeriodoCursada.OTRO);
         assertThat(mensual.getPeriodoNombre()).isEqualTo("Mensual");

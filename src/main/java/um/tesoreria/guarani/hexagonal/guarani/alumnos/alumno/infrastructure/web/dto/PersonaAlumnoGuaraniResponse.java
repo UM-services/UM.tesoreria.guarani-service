@@ -1,12 +1,9 @@
 package um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.web.dto;
 
-import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.personaContacto.infrastructure.web.dto.PersonaContactoGuaraniResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.personaDocumento.infrastructure.web.dto.PersonaDocumentoGuaraniResponse;
-import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.infrastructure.web.dto.RequisitoPresentadoGuaraniResponse;
-
 import java.time.LocalDate;
 import java.util.List;
+
+import lombok.*;
 
 @Getter
 @Setter
@@ -28,9 +25,9 @@ public class PersonaAlumnoGuaraniResponse {
     private LocalDate fechaIngresoPais;
     private Integer paisOrigen;
     private Integer documentoPrincipal;
-    private PersonaDocumentoGuaraniResponse documentoPrincipalRel;
-    private List<PersonaContactoGuaraniResponse> contactos;
-    private List<RequisitoPresentadoGuaraniResponse> requisitosPresentados;
+    private AlumnoDocumentoResponse documentoPrincipalRel;
+    private List<AlumnoContactoResponse> contactos;
+    private List<AlumnoRequisitoPresentadoResponse> requisitosPresentados;
     private String emailTemporal;
     private Short emailValido;
     private String idImagen;

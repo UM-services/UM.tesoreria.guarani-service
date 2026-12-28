@@ -8,8 +8,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import um.tesoreria.guarani.hexagonal.guarani.arancel.application.service.ArancelInputService;
-import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.ArancelInputResponse;
-import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.ArancelMateriaResponse;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelInputResultado;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelMateriaResultado;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.mapper.ArancelInputDtoMapper;
 
 import java.util.List;
 
@@ -29,14 +30,14 @@ class ArancelInputControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new ArancelInputController(service)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new ArancelInputController(service, new ArancelInputDtoMapper())).build();
     }
 
     @Test
     void devuelveElSnapshotDeSoloLectura() throws Exception {
-        when(service.getInput(any())).thenReturn(ArancelInputResponse.builder()
+        when(service.getInput(any())).thenReturn(ArancelInputResultado.builder()
                 .alumno(1).persona(205530).documento("48396723").planVersion(215).anioAcademico(2027)
-                .materias(List.of(ArancelMateriaResponse.builder()
+                .materias(List.of(ArancelMateriaResultado.builder()
                         .materiaId("ADM-I").nombre("ADMINISTRACIÓN I").anioPlan(1)
                         .periodo("PRIMER_SEMESTRE").build()))
                 .planMaterias(List.of())

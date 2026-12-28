@@ -4,11 +4,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.CreatePersonalesByNroDocumentoUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.CreatePreuniversitarioByNroDocumentoUseCase;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.AlumnoGuaraniClient;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
-import um.tesoreria.guarani.util.Jsonifier;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.CreatePreuniversitarioPort;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,12 +18,12 @@ import java.util.List;
 public class CreatePreuniversitarioByNroDocumentoUseCaseImpl implements CreatePreuniversitarioByNroDocumentoUseCase {
 
     private final CreatePersonalesByNroDocumentoUseCase createPersonalesByNroDocumentoUseCase;
-    private final AlumnoGuaraniClient alumnoGuaraniClient;
+    private final CreatePreuniversitarioPort createPreuniversitarioPort;
 
     @Override
     public List<AlumnoGuarani> createPreuniversitarioByNroDocumento(String nroDocumento) {
-        log.debug("\n\nCreating preuniversitario for document: {}\n\n", nroDocumento);
-        List<CreatePersonalesResponse> creados;
+        log.debug("Creating preuniversitario for document: {}", nroDocumento);
+        List<CreatePersonalesResult> creados;
         if ((creados = createPersonalesByNroDocumentoUseCase.createPersonalesByNroDocumento(nroDocumento)).isEmpty()) {
             return List.of();
         }
@@ -35,8 +34,10 @@ public class CreatePreuniversitarioByNroDocumentoUseCaseImpl implements CreatePr
                 continue;
             }
             try {
-                log.debug("\n\nProcessing Alumno -> {}\n\n", Jsonifier.builder(alumno.getAlumnoGuarani().getPersonaRel()).build());
-                AlumnoGuarani preuniversitarioCreado = alumnoGuaraniClient.createPreuniversitario(alumno);
+                log.debug("Processing Alumno -> {}", alumnoId(alumno));
+                AlumnoGuarani preuniversitarioCreado = createPreuniversitarioPort
+                        .createPreuniversitario(alumno)
+                        .orElse(null);
                 if (preuniversitarioCreado != null) {
                     preuniversitariosCreados.add(preuniversitarioCreado);
                 }
@@ -47,7 +48,7 @@ public class CreatePreuniversitarioByNroDocumentoUseCaseImpl implements CreatePr
         return preuniversitariosCreados;
     }
 
-    private boolean alumnoEstaCreado(CreatePersonalesResponse alumno) {
+    private boolean alumnoEstaCreado(CreatePersonalesResult alumno) {
         if (alumno == null || !alumno.esCreado()) {
             log.warn("Se omite el preuniversitario: core no creó los personales del documento consultado (alumno {})", alumnoId(alumno));
             return false;
@@ -67,7 +68,7 @@ public class CreatePreuniversitarioByNroDocumentoUseCaseImpl implements CreatePr
         return true;
     }
 
-    private static Integer alumnoId(CreatePersonalesResponse alumno) {
+    private static Integer alumnoId(CreatePersonalesResult alumno) {
         return alumno == null || alumno.getAlumnoGuarani() == null ? null : alumno.getAlumnoGuarani().getAlumno();
     }
 }
