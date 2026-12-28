@@ -4,10 +4,13 @@ sequenceDiagram
     participant Service as AlumnoGuaraniService
     participant UseCase as CreatePersonalesByNroDocumento UseCase
     participant GetUC as GetAlumnosByNroDocumento UseCase
-    participant JPA as JPA Repository Adapter
+    participant JPA as JpaAlumnoGuaraniRepositoryAdapter
+    participant OwnerPorts as Puertos domain.ports.in (persona/documento/propuesta)
     participant DB as PostgreSQL
     participant Port as CreatePersonalesPort
     participant Adapter as CreatePersonalesAdapter
+    participant ResponseMapper as CreatePersonalesResponseMapper
+    participant PropuestaGateway as AlumnoPropuestaAdapter
     participant Feign as AlumnoGuaraniClient
     participant Core as Tesoreria Core Service
 
@@ -16,22 +19,35 @@ sequenceDiagram
     Service->>UseCase: createPersonalesByNroDocumento(nroDocumento)
     UseCase->>GetUC: getByNroDocumento(nroDocumento)
     GetUC->>JPA: findAllByNroDocumento(nroDocumento)
-    JPA->>DB: SELECT por nro_documento exacto y, si no hay coincidencia, por los digitos
+    JPA->>DB: SELECT por nro_documento exacto y, si no hay coincidencia, por los dígitos
     DB-->>JPA: List~AlumnoGuaraniEntity~
+    JPA->>OwnerPorts: enriquece persona, documento y propuesta (read models locales)
+    OwnerPorts-->>JPA: resúmenes locales
     JPA-->>GetUC: List~AlumnoGuarani~
     GetUC-->>UseCase: List~AlumnoGuarani~
     loop For each alumno
         UseCase->>Port: createPersonales(alumno)
         Port->>Adapter: createPersonales(alumno)
-        Adapter->>Adapter: separa prefijo, digitos y posfijo del nroDocumento
-        Adapter->>Feign: createPersonales(alumno normalizado)
-        Feign->>Core: POST /api/tesoreria/core/guarani/alumno/create/personales
-        Core-->>Feign: CreatePersonalesResponse con persona
-        Feign-->>Adapter: CreatePersonalesResponse
-        Adapter-->>Port: CreatePersonalesResponse
-        Port-->>UseCase: CreatePersonalesResponse
-        UseCase->>UseCase: valida result y persona, completa propuestaGuarani y verifica prefijo/posfijo
+        Adapter->>Adapter: NumeroDocumento.parse: separa prefijo, dígitos y posfijo
+        alt Documento inválido o core sin respuesta
+            Adapter-->>UseCase: CreatePersonalesResult(result=false)
+        else Documento válido
+            Adapter->>Feign: createPersonales(alumno normalizado)
+            Feign->>Core: POST /api/tesoreria/core/guarani/alumno/create/personales
+            Core-->>Feign: CreatePersonalesResponse
+            Feign-->>Adapter: CreatePersonalesResponse
+            Adapter->>ResponseMapper: toDomain(response)
+            ResponseMapper-->>Adapter: CreatePersonalesResult
+            Adapter-->>UseCase: CreatePersonalesResult
+        end
+        opt Resultado creado y alumno con propuesta
+            UseCase->>PropuestaGateway: findByPropuestaId(alumno.propuesta)
+            PropuestaGateway-->>UseCase: AlumnoPropuesta local (puerto FindPropuestaGuaraniUseCase)
+            UseCase->>UseCase: adjunta propuestaGuarani al resultado
+        end
+        UseCase->>UseCase: valida result y persona, verifica prefijo/posfijo y guaraniPersona
     end
-    UseCase-->>Service: List~CreatePersonalesResponse~
-    Service-->>REST: List~CreatePersonalesResponse~
+    UseCase-->>Service: List~CreatePersonalesResult~
+    Service->>REST: DTO mapeado
     REST-->>User: 200 OK List~CreatePersonalesResponse~
+    Note over Adapter,Core: El adapter outbound traduce DTOs Feign a modelos locales con CreatePersonalesResponseMapper, el use case no conoce Feign ni DTOs.

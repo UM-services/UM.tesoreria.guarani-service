@@ -1,4 +1,6 @@
 classDiagram
+    direction LR
+
     class GuaraniApplication {
         +main(String[] args) void
     }
@@ -9,20 +11,35 @@ classDiagram
         << EnableScheduling >>
     }
 
-    class CursadaGuaraniController {
-        << RestController >>
-        +getByNroDocumentoAndAnioAcademico(nroDocumento, anioAcademico) ResponseEntity
+    class SecurityConfig {
+        << Configuration >>
+        +securityFilterChain(http) SecurityFilterChain
+        +jwtDecoder(jwkSetUri, issuer) JwtDecoder
     }
 
-    class MatriculadosController {
-        << RestController >>
-        +search(MatriculadosRequest, Jwt) ResponseEntity
-        +getLectivos() ResponseEntity
+    class InternalTokenFilter {
+        << Filter >>
+        +doFilterInternal(request, response, chain) void
     }
 
-    class ArancelInputController {
-        << RestController >>
-        +input(ArancelInputRequest) ResponseEntity
+    class PermisoEvaluator {
+        << Component >>
+        +tiene(authentication, clave) boolean
+    }
+
+    class PermisosCacheService {
+        << Service >>
+        +getPermisos(userId, token) Set~String~
+    }
+
+    class GuaraniScopeService {
+        << Service >>
+        +puede(jwt, responsableAcademicaId, ubicacionId) boolean
+    }
+
+    class CoreCatalogsClient {
+        << Service >>
+        +getUbicaciones() List~GuaraniUbicacionResponse~
     }
 
     class AlumnoGuaraniController {
@@ -33,12 +50,6 @@ classDiagram
         +getAlumnosByNroDocumento(nroDocumento) ResponseEntity
         +createPersonalesByNroDocumento(nroDocumento) ResponseEntity
         +createPreuniversitarioByNroDocumento(nroDocumento) ResponseEntity
-    }
-
-    class PropuestaOfertaGuaraniController {
-        << RestController >>
-        +getByUbicacion(ubicacion) ResponseEntity
-        +getByUbicacionPropuestaTipo204(ubicacion) ResponseEntity
     }
 
     class PersonaGuaraniController {
@@ -80,6 +91,11 @@ classDiagram
         +getAllUbicaciones() ResponseEntity
     }
 
+    class UbicacionTipoGuaraniController {
+        << RestController >>
+        +getAllUbicacionTipos() ResponseEntity
+    }
+
     class RequisitoGuaraniController {
         << RestController >>
         +getRequisitoGuarani(requisito) ResponseEntity
@@ -110,317 +126,336 @@ classDiagram
         +getAllResponsablesAcademicas() ResponseEntity
     }
 
-    class UbicacionTipoGuaraniController {
-        << RestController >>
-        +getAllUbicacionTipos() ResponseEntity
-    }
-
     class PropuestaResponsableAcademicaGuaraniController {
         << RestController >>
         +getByResponsableAcademica(responsableAcademica) ResponseEntity
         +getByResponsableAcademicaAndPropuestaTipo(responsableAcademica) ResponseEntity
     }
 
+    class PropuestaOfertaGuaraniController {
+        << RestController >>
+        +getByUbicacion(ubicacion) ResponseEntity
+        +getByUbicacionPropuestaTipo204(ubicacion) ResponseEntity
+    }
+
+    class CursadaGuaraniController {
+        << RestController >>
+        +getByNroDocumentoAndAnioAcademico(nroDocumento, anioAcademico) ResponseEntity
+    }
+
+    class MatriculadosController {
+        << RestController >>
+        +search(MatriculadosRequest, Jwt) ResponseEntity
+        +getLectivos() ResponseEntity
+    }
+
+    class ArancelInputController {
+        << RestController >>
+        +input(ArancelInputRequest) ResponseEntity
+    }
+
+    class MorosidadAlumnoController {
+        << RestController >>
+        +getMorosidadAlumno(alumno) ResponseEntity
+    }
+
+    class MorosoGuaraniController {
+        << RestController >>
+        +createMoroso(MorosoRequest) ResponseEntity
+        +deleteMoroso(idMoroso) ResponseEntity
+    }
+
+    class MorosoExtGuaraniController {
+        << RestController >>
+        +createMorosoExt(MorosoExtRequest) ResponseEntity
+        +updateMorosoExt(MorosoExtRequest) ResponseEntity
+        +deleteMorosoExt(idMoroso, tipoDeuda) ResponseEntity
+    }
+
     class AlumnoGuaraniService {
         << Service >>
     }
-
     class PersonaGuaraniService {
         << Service >>
     }
-
     class PersonaContactoGuaraniService {
         << Service >>
     }
-
     class PersonaDocumentoGuaraniService {
         << Service >>
     }
-
     class PropuestaGuaraniService {
         << Service >>
     }
-
     class PropuestaTipoGuaraniService {
         << Service >>
     }
-
     class TipoDocumentoGuaraniService {
         << Service >>
     }
-
     class UbicacionGuaraniService {
         << Service >>
     }
-
-    class RequisitoGuaraniService {
-        << Service >>
-    }
-
-    class RequisitoPresentadoGuaraniService {
-        << Service >>
-    }
-
-    class RequisitoTipoGuaraniService {
-        << Service >>
-    }
-
-    class PropuestaAspiraGuaraniService {
-        << Service >>
-    }
-
-    class ResponsableAcademicaGuaraniService {
-        << Service >>
-    }
-
     class UbicacionTipoGuaraniService {
         << Service >>
     }
-
+    class RequisitoGuaraniService {
+        << Service >>
+    }
+    class RequisitoPresentadoGuaraniService {
+        << Service >>
+    }
+    class RequisitoTipoGuaraniService {
+        << Service >>
+    }
+    class PropuestaAspiraGuaraniService {
+        << Service >>
+    }
+    class ResponsableAcademicaGuaraniService {
+        << Service >>
+    }
     class PropuestaResponsableAcademicaGuaraniService {
         << Service >>
     }
-
     class PropuestaOfertaGuaraniService {
         << Service >>
-        +getByUbicacion(ubicacion) List~PropuestaOfertaGuarani~
-        +getByUbicacionPropuestaTipo204(ubicacion) List~PropuestaOfertaGuarani~
     }
-
+    class CursadaGuaraniService {
+        << Service >>
+    }
     class MatriculadosService {
         << Service >>
-        +getMatriculados(MatriculadosFiltro) MatriculadosResultado
-        +getAniosLectivos() List~Integer~
+    }
+    class ArancelInputService {
+        << Service >>
+    }
+    class PlanGuaraniService {
+        << Service >>
+    }
+    class MorosidadAlumnoService {
+        << Service >>
+    }
+    class MorosoGuaraniService {
+        << Service >>
+    }
+    class MorosoExtGuaraniService {
+        << Service >>
     }
 
+    class CreatePersonalesByNroDocumentoUseCase {
+        << Interface / UseCase >>
+        +createPersonalesByNroDocumento(String) List~CreatePersonalesResult~
+    }
+    class CreatePreuniversitarioByNroDocumentoUseCase {
+        << Interface / UseCase >>
+        +createPreuniversitarioByNroDocumento(String) List~AlumnoGuarani~
+    }
+    class GetAlumnosByNroDocumentoUseCase {
+        << Interface / UseCase >>
+        +getByNroDocumento(nroDocumento) List~AlumnoGuarani~
+    }
+    class GetCursadasByNroDocumentoAndAnioAcademicoUseCase {
+        << Interface / UseCase >>
+        +getByNroDocumentoAndAnioAcademico(nroDocumento, anioAcademico) List~CursadaGuarani~
+    }
+    class GetCursadasByAlumnoInAndAnioAcademicoUseCase {
+        << Interface / UseCase >>
+        +getByAlumnoInAndAnioAcademico(alumnos, anioAcademico) List~CursadaGuarani~
+    }
+    class GetMatriculadosUseCase {
+        << Interface / UseCase >>
+        +getMatriculados(MatriculadosFiltro) MatriculadosResultado
+    }
+    class ApplyMorosidadAlumnoUseCase {
+        << Interface / UseCase >>
+        +getMorosidadAlumno(alumno) MorosidadAlumno
+    }
+
+    class CreatePersonalesPort {
+        << Interface / Outbound >>
+        +createPersonales(AlumnoGuarani) CreatePersonalesResult
+    }
+    class CreatePreuniversitarioPort {
+        << Interface / Outbound >>
+        +createPreuniversitario(CreatePersonalesResult) Optional~AlumnoGuarani~
+    }
+    class AlumnoPropuestaGateway {
+        << Interface / Outbound >>
+        +findByPropuestaId(Integer) Optional~AlumnoPropuesta~
+    }
+    class ArancelAlumnoGateway {
+        << Interface / Outbound >>
+        +findByDocumento(String) List~ArancelAlumno~
+    }
+    class ArancelCursadaGateway {
+        << Interface / Outbound >>
+        +findByAlumnoInAndAnioAcademico(Set, Integer) List~ArancelCursada~
+        +findPlanMaterias(Integer) List~PlanMateria~
+    }
+    class CursadaAlumnoGateway {
+        << Interface / Outbound >>
+        +findAlumnoIdsByNroDocumento(String) List~Integer~
+    }
+    class MorosidadAlumnoGateway {
+        << Interface / Outbound >>
+        +existsAlumno(Integer) boolean
+    }
+    class MorosidadMorosoGateway {
+        << Interface / Outbound >>
+        +findByAlumno(Integer) List~MorosidadMoroso~
+        +create(Integer, Integer, LocalDate) MorosidadMoroso
+        +delete(Integer) void
+    }
+    class MorosidadExtensionGateway {
+        << Interface / Outbound >>
+        +findByIdMoroso(Integer) List~MorosidadExtension~
+        +create(Integer, Short, BigDecimal) void
+        +update(Integer, Short, BigDecimal) void
+        +delete(Integer, Short) void
+    }
+
+    class CreatePersonalesAdapter {
+        << Client Adapter >>
+    }
+    class CreatePreuniversitarioAdapter {
+        << Client Adapter >>
+    }
+    class CreatePersonalesResponseMapper {
+        << Mapper >>
+        +toDomain(CreatePersonalesResponse) CreatePersonalesResult
+        +toResponse(CreatePersonalesResult) CreatePersonalesResponse
+    }
+    class AlumnoPropuestaAdapter {
+        << Client Adapter >>
+    }
+    class ArancelAlumnoAdapter {
+        << Client Adapter >>
+    }
+    class ArancelCursadaAdapter {
+        << Client Adapter >>
+    }
+    class CursadaAlumnoAdapter {
+        << Client Adapter >>
+    }
+    class MorosidadAlumnoAdapter {
+        << Client Adapter >>
+    }
+    class MorosidadMorosoAdapter {
+        << Client Adapter >>
+    }
+    class MorosidadExtensionAdapter {
+        << Client Adapter >>
+    }
     class GuaraniMatriculadosAdapter {
-        << Component >>
+        << Client Adapter >>
         +findCarreras(responsableAcademicaId, propuestaTipo, propuesta) List~CarreraMatriculada~
         +findAlumnos(propuestas, ubicacionId, incluirPasivos) List~AlumnoMatriculado~
         +findMaterias(alumnos, anioAcademico) List~MateriaMatriculada~
     }
-
-    class ArancelInputService {
-        << Service >>
-        +getInput(ArancelInputRequest) ArancelInputResponse
-    }
-
-    class PlanGuaraniService {
-        << Service >>
-        +getByPlanVersionIn(planVersions) List~PlanGuarani~
-    }
-
-    class SecurityConfig {
-        << Configuration >>
-        +securityFilterChain(http) SecurityFilterChain
-        +jwtDecoder(jwkSetUri, issuer) JwtDecoder
-    }
-
-    class PermisoEvaluator {
-        << Component >>
-        +tiene(authentication, clave) boolean
-    }
-
-    class PermisosCacheService {
-        << Service >>
-        +getPermisos(userId, token) Set~String~
-    }
-
-    class GuaraniScopeService {
-        << Service >>
-        +puede(jwt, responsableAcademicaId, ubicacionId) boolean
-    }
-
-    class InternalTokenFilter {
-        << Filter >>
-        +doFilterInternal(request, response, chain) void
-    }
-
-    class CoreCatalogsClient {
-        << Service >>
-        +getUbicaciones() List~GuaraniUbicacionResponse~
-    }
-
-    class AlumnoGuaraniScheduler {
-        << Component >>
-        +generatePreuniversitarios() void
-    }
-
     class AlumnoGuaraniClient {
         << FeignClient >>
         +createPreuniversitario(CreatePersonalesResponse) AlumnoGuarani
         +createPersonales(AlumnoGuarani) CreatePersonalesResponse
     }
 
-    class CreatePersonalesResponse {
-        << DTO >>
-        +Boolean result
-        +AlumnoGuarani alumnoGuarani
-        +PropuestaGuaraniResponse propuestaGuarani
-        +PersonaCoreResponse persona
-        +DomicilioCoreResponse domicilio
+    class JpaAlumnoGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaPersonaGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaPersonaDocumentoGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaPropuestaGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaPropuestaOfertaGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaPropuestaResponsableAcademicaGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaPropuestaAspiraGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaCursadaGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaUbicacionGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaRequisitoGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaRequisitoPresentadoGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaMorosoGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
+    }
+    class JpaMorosoExtGuaraniRepositoryAdapter {
+        << Persistence Adapter >>
     }
 
-    class PersonaCoreResponse {
-        << DTO >>
-        +Integer uniqueId
-        +Integer personaId
-        +Integer documentoId
-        +String apellido
-        +String nombre
-        +String sexo
-        +String primero
-        +String cuit
-        +String cbu
-        +String password
-        +String hpum
-    }
-
-    class DomicilioCoreResponse {
-        << DTO >>
-        +Integer domicilioId
-        +Integer personaId
-        +Integer documentoId
-        +OffsetDateTime fecha
-        +String calle
-        +String puerta
-        +String piso
-        +String dpto
-        +String telefono
-        +String movil
-        +String observaciones
-        +String codigoPostal
-        +Integer facultadId
-        +Integer provinciaId
-        +Integer localidadId
-        +String emailPersonal
-        +String emailInstitucional
-        +String laboral
-        +String emailPagador
-    }
-
-    class CreatePreuniversitarioByNroDocumentoUseCase {
-        << Interface >>
-        +createPreuniversitarioByNroDocumento(String) List~AlumnoGuarani~
-    }
-
-    class CreatePersonalesByNroDocumentoUseCase {
-        << Interface >>
-        +createPersonalesByNroDocumento(String) List~CreatePersonalesResponse~
-    }
-
-    class CreatePersonalesPort {
-        << Interface >>
-        +createPersonales(AlumnoGuarani) CreatePersonalesResponse
-    }
-
-    class GetAlumnosByPropuestaTipoAndFechaInscripcionUseCase {
-        << Interface >>
-        +getByPropuestaTipoAndFechaInscripcionAfter(Integer, LocalDate) List~AlumnoGuarani~
-    }
-
-    class GetAlumnosByNroDocumentoUseCase {
-        << Interface >>
-        +getByNroDocumento(nroDocumento) List~AlumnoGuarani~
-    }
-
-    class GetUbicacionesByUbicacionTipoUseCase {
-        << Interface >>
-        +getByUbicacionTipo(ubicacionTipo) List~UbicacionGuarani~
-    }
-
-    class Jsonifier {
-        << Utility >>
-        +builder(T) Builder~T~
+    class CrossSlicePorts {
+        << Owner domain.ports.in >>
+        +FindAlumnoGuaraniUseCase
+        +FindPersonaGuaraniUseCase
+        +FindPersonaDocumentoGuaraniUseCase
+        +FindPropuestaGuaraniUseCase
+        +GetAllPropuestaTiposUseCase
+        +GetAllTipoDocumentosUseCase
+        +GetAllUbicacionTiposUseCase
+        +GetAllRequisitoTiposUseCase
+        +FindRequisitoGuaraniUseCase
+        +GetPersonaContactosByPersonaUseCase
+        +FindRequisitosPresentadosByPersonaUseCase
+        +GetCursadasByAlumnoInAndAnioAcademicoUseCase
     }
 
     class AuditConfiguration {
         << Configuration >>
         +auditRequestFilter(AuditProperties, AuditQueue, JwtDecoder) AuditRequestFilter
     }
-
     class AuditRequestFilter {
         << Filter >>
-        +doFilterInternal(request, response, chain) void
     }
-
-    class AuditContext {
-        << Utility >>
-        +correlationId() String
-        +actorId() Long
-        +actorType() String
-        +incrementChanges() void
-    }
-
     class AuditEventPublisher {
         << Component >>
-        +changePayload(entity, entityId, operation, diff, metadata) AuditEventPayload
-        +publish(payload) void
-        +publishScheduled(job, outcome, durationMs, error) void
     }
-
     class AuditQueue {
         << Component >>
-        +offer(payload) void
-        +drain(max) List~QueuedEvent~
-        +dropped() long
     }
-
     class AuditSender {
         << Component >>
-        +sendPending() void
     }
-
     class AuditProperties {
         << ConfigurationProperties >>
-        +Mode mode
-        +String url
-        +String apiKey
-        +List~String~ maskFields
     }
-
     class AuditDiffBuilder {
         << Component >>
-        +build(persister, beforeState, afterState, operation) DiffResult
     }
-
     class AuditEntityListener {
         << Component >>
-        +onPostInsert(event) void
-        +onPostUpdate(event) void
-        +onPostDelete(event) void
-    }
-
-    class AuditEventListenerRegistrar {
-        << Component >>
-        +register() void
-    }
-
-    class GuaraniApplicationTests {
-        << SpringBootTest >>
-        +contextLoads() void
     }
 
     GuaraniApplication --> GuaraniConfiguration : uses
-    AuditConfiguration --> AuditRequestFilter : creates
-    AuditRequestFilter --> AuditContext : sets
-    AuditRequestFilter --> AuditQueue : offers REQUEST
+    SecurityConfig --> InternalTokenFilter : registra
+    SecurityConfig --> PermisoEvaluator : habilita method security
+    PermisoEvaluator --> PermisosCacheService : consulta
+    GuaraniScopeService --> PermisosCacheService : consulta
+    GuaraniScopeService --> CoreCatalogsClient : mapea sedes
+    AuditConfiguration --> SecurityConfig : obtiene JwtDecoder
+    AuditConfiguration --> AuditRequestFilter : crea
+    AuditRequestFilter --> AuditQueue : ofrece REQUEST
     AuditEntityListener --> AuditDiffBuilder : builds diff
-    AuditEntityListener --> AuditEventPublisher : publishes CHANGE
-    AuditEntityListener --> AuditContext : reads actor
-    AuditEventListenerRegistrar --> AuditEntityListener : registers
-    AuditEventPublisher --> AuditQueue : offers
-    AuditSender --> AuditQueue : drains
-    AuditSender --> AuditProperties : reads
-    AuditDiffBuilder --> AuditProperties : masks
-    AlumnoGuaraniScheduler --> AlumnoGuaraniService : schedules
-    AlumnoGuaraniService --> GetAlumnosByPropuestaTipoAndFechaInscripcionUseCase : uses
-    AlumnoGuaraniService --> CreatePreuniversitarioByNroDocumentoUseCase : uses
-    AlumnoGuaraniService --> CreatePersonalesByNroDocumentoUseCase : uses
-    CreatePreuniversitarioByNroDocumentoUseCase --> CreatePersonalesByNroDocumentoUseCase : delegates
-    CreatePersonalesByNroDocumentoUseCase --> GetAlumnosByNroDocumentoUseCase : queries
-    CreatePersonalesByNroDocumentoUseCase --> CreatePersonalesPort : delegates
-    CreatePersonalesPort --> AlumnoGuaraniClient : calls
+    AuditEntityListener --> AuditEventPublisher : publica CHANGE
+    AuditEventPublisher --> AuditQueue : ofrece
+    AuditSender --> AuditQueue : drena
+    AuditSender --> AuditProperties : lee
+    AuditDiffBuilder --> AuditProperties : enmascara
+
     AlumnoGuaraniController --> AlumnoGuaraniService : uses
     PersonaGuaraniController --> PersonaGuaraniService : uses
     PersonaContactoGuaraniController --> PersonaContactoGuaraniService : uses
@@ -437,18 +472,67 @@ classDiagram
     RequisitoGuaraniController --> RequisitoGuaraniService : uses
     RequisitoPresentadoGuaraniController --> RequisitoPresentadoGuaraniService : uses
     RequisitoTipoGuaraniController --> RequisitoTipoGuaraniService : uses
-    UbicacionGuaraniService --> GetUbicacionesByUbicacionTipoUseCase : uses
     CursadaGuaraniController --> CursadaGuaraniService : uses
     MatriculadosController --> MatriculadosService : uses
     MatriculadosController --> GuaraniScopeService : valida alcance
     ArancelInputController --> ArancelInputService : uses
-    ArancelInputService --> AlumnoGuaraniService : consulta alumno
-    ArancelInputService --> CursadaGuaraniService : consulta cursadas y plan
-    MatriculadosService --> GuaraniMatriculadosAdapter : compone
+    MorosidadAlumnoController --> MorosidadAlumnoService : uses
+    MorosoGuaraniController --> MorosoGuaraniService : uses
+    MorosoExtGuaraniController --> MorosoExtGuaraniService : uses
+
+    AlumnoGuaraniService --> CreatePreuniversitarioByNroDocumentoUseCase : uses
+    AlumnoGuaraniService --> CreatePersonalesByNroDocumentoUseCase : uses
+    AlumnoGuaraniService --> GetAlumnosByNroDocumentoUseCase : uses
+    CreatePreuniversitarioByNroDocumentoUseCase --> CreatePersonalesByNroDocumentoUseCase : delega
+    CreatePreuniversitarioByNroDocumentoUseCase --> CreatePreuniversitarioPort : usa
+    CreatePersonalesByNroDocumentoUseCase --> GetAlumnosByNroDocumentoUseCase : consulta
+    CreatePersonalesByNroDocumentoUseCase --> CreatePersonalesPort : usa
+    CreatePersonalesByNroDocumentoUseCase --> AlumnoPropuestaGateway : completa propuesta
+    CursadaGuaraniService --> GetCursadasByNroDocumentoAndAnioAcademicoUseCase : uses
+    GetCursadasByNroDocumentoAndAnioAcademicoUseCase --> CursadaAlumnoGateway : resuelve alumnos
+    GetCursadasByNroDocumentoAndAnioAcademicoUseCase --> GetCursadasByAlumnoInAndAnioAcademicoUseCase : consulta
+    GetMatriculadosUseCase --> GuaraniMatriculadosAdapter : compone
+    ApplyMorosidadAlumnoUseCase --> MorosidadAlumnoGateway : valida alumno
+    ApplyMorosidadAlumnoUseCase --> MorosidadMorosoGateway : cabecera
+    ApplyMorosidadAlumnoUseCase --> MorosidadExtensionGateway : extensiones
+    ArancelInputService --> ArancelAlumnoGateway : alumnos
+    ArancelInputService --> ArancelCursadaGateway : cursadas y plan
+    MatriculadosService --> GetMatriculadosUseCase : usa
+
+    CreatePersonalesPort --> CreatePersonalesAdapter : implementa
+    CreatePreuniversitarioPort --> CreatePreuniversitarioAdapter : implementa
+    AlumnoPropuestaGateway --> AlumnoPropuestaAdapter : implementa
+    ArancelAlumnoGateway --> ArancelAlumnoAdapter : implementa
+    ArancelCursadaGateway --> ArancelCursadaAdapter : implementa
+    CursadaAlumnoGateway --> CursadaAlumnoAdapter : implementa
+    MorosidadAlumnoGateway --> MorosidadAlumnoAdapter : implementa
+    MorosidadMorosoGateway --> MorosidadMorosoAdapter : implementa
+    MorosidadExtensionGateway --> MorosidadExtensionAdapter : implementa
+
+    CreatePersonalesAdapter --> CreatePersonalesResponseMapper : mapea DTO
+    CreatePersonalesAdapter --> AlumnoGuaraniClient : llama
+    CreatePreuniversitarioAdapter --> CreatePersonalesResponseMapper : mapea DTO
+    CreatePreuniversitarioAdapter --> AlumnoGuaraniClient : llama
+    AlumnoPropuestaAdapter --> CrossSlicePorts : FindPropuestaGuaraniUseCase
+    ArancelAlumnoAdapter --> CrossSlicePorts : GetAlumnosByNroDocumentoUseCase
+    ArancelCursadaAdapter --> CrossSlicePorts : GetCursadasByAlumnoInAndAnioAcademicoUseCase
+    CursadaAlumnoAdapter --> CrossSlicePorts : GetAlumnosByNroDocumentoUseCase
+    MorosidadAlumnoAdapter --> CrossSlicePorts : FindAlumnoGuaraniUseCase
+    MorosidadMorosoAdapter --> CrossSlicePorts : moroso domain.ports.in
+    MorosidadExtensionAdapter --> CrossSlicePorts : morosoExt domain.ports.in
+    GuaraniMatriculadosAdapter --> CrossSlicePorts : propuestas, alumnos, cursadas, planes
     GuaraniMatriculadosAdapter --> PlanGuaraniService : consulta planes
-    SecurityConfig --> InternalTokenFilter : registra
-    SecurityConfig --> PermisoEvaluator : habilita method security
-    PermisoEvaluator --> PermisosCacheService : consulta
-    GuaraniScopeService --> PermisosCacheService : consulta
-    GuaraniScopeService --> CoreCatalogsClient : mapea sedes
-    AuditConfiguration --> SecurityConfig : obtiene JwtDecoder
+
+    JpaAlumnoGuaraniRepositoryAdapter --> CrossSlicePorts : enriquece persona/documento/propuesta
+    JpaPersonaGuaraniRepositoryAdapter --> CrossSlicePorts : documento/contactos/requisitos
+    JpaPersonaDocumentoGuaraniRepositoryAdapter --> CrossSlicePorts : GetAllTipoDocumentosUseCase
+    JpaPropuestaGuaraniRepositoryAdapter --> CrossSlicePorts : GetAllPropuestaTiposUseCase + responsables
+    JpaPropuestaOfertaGuaraniRepositoryAdapter --> CrossSlicePorts : FindPropuestaGuaraniUseCase + por tipo
+    JpaPropuestaResponsableAcademicaGuaraniRepositoryAdapter --> CrossSlicePorts : responsable + propuesta
+    JpaPropuestaAspiraGuaraniRepositoryAdapter --> CrossSlicePorts : FindPersonaGuaraniUseCase
+    JpaCursadaGuaraniRepositoryAdapter --> CrossSlicePorts : FindAlumnoGuaraniUseCase + FindPropuestaGuaraniUseCase
+    JpaUbicacionGuaraniRepositoryAdapter --> CrossSlicePorts : GetAllUbicacionTiposUseCase
+    JpaRequisitoGuaraniRepositoryAdapter --> CrossSlicePorts : GetAllRequisitoTiposUseCase
+    JpaRequisitoPresentadoGuaraniRepositoryAdapter --> CrossSlicePorts : FindRequisitoGuaraniUseCase
+
+    note for AlumnoPropuestaAdapter "Regla hexagonal: cada slice sólo accede a otro slice mediante sus puertos domain.ports.in y read models locales. Sin imports cruzados, asociaciones JPA cruzadas, @EntityGraph ni @Query."

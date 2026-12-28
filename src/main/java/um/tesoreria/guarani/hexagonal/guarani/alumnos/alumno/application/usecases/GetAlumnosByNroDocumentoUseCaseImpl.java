@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByNroDocumentoUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.AlumnoGuaraniRepository;
-import um.tesoreria.guarani.util.Jsonifier;
 
 import java.util.List;
 
@@ -20,7 +19,7 @@ public class GetAlumnosByNroDocumentoUseCaseImpl implements GetAlumnosByNroDocum
     @Override
     public List<AlumnoGuarani> getByNroDocumento(String nroDocumento) {
         var alumnos = repository.findAllByNroDocumento(nroDocumento);
-        log.debug("Alumnos -> {}", Jsonifier.builder(alumnos).build());
+        log.debug("Alumnos encontrados para documento '{}': {}", nroDocumento, alumnos == null ? 0 : alumnos.size());
         return alumnos;
     }
 }

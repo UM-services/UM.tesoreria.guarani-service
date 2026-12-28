@@ -10,7 +10,7 @@ import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.Get
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByPropuestaInAndUbicacionUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByPropuestaTipoAndFechaInscripcionUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByPropuestaTipoUseCase;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -52,7 +52,7 @@ public class AlumnoGuaraniService {
         return createPreuniversitarioByNroDocumentoUseCase.createPreuniversitarioByNroDocumento(nroDocumento);
     }
 
-    public List<CreatePersonalesResponse> createPersonalesByNroDocumento(String nroDocumento) {
+    public List<CreatePersonalesResult> createPersonalesByNroDocumento(String nroDocumento) {
         return createPersonalesByNroDocumentoUseCase.createPersonalesByNroDocumento(nroDocumento);
     }
 

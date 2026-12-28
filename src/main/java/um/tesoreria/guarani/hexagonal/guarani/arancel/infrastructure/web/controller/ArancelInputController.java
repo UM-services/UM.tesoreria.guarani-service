@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import um.tesoreria.guarani.hexagonal.guarani.arancel.application.service.ArancelInputService;
 import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.ArancelInputRequest;
 import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.ArancelInputResponse;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.mapper.ArancelInputDtoMapper;
 
 /**
  * Endpoint interno de sólo lectura para el cálculo de arancel de core.
@@ -23,9 +24,10 @@ import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.Ara
 public class ArancelInputController {
 
     private final ArancelInputService service;
+    private final ArancelInputDtoMapper mapper;
 
     @PostMapping("/input")
     public ResponseEntity<ArancelInputResponse> input(@Valid @RequestBody ArancelInputRequest request) {
-        return ResponseEntity.ok(service.getInput(request));
+        return ResponseEntity.ok(mapper.toResponse(service.getInput(mapper.toDomain(request))));
     }
 }

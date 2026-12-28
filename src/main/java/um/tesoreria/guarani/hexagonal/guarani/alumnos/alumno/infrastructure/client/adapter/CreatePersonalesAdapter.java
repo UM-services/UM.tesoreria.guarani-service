@@ -4,11 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPersona;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.NumeroDocumento;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.CreatePersonalesPort;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.AlumnoGuaraniClient;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.persona.domain.model.PersonaGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.personaDocumento.domain.model.NumeroDocumento;
 
 @Component
 @RequiredArgsConstructor
@@ -16,10 +16,11 @@ import um.tesoreria.guarani.hexagonal.guarani.alumnos.personaDocumento.domain.mo
 public class CreatePersonalesAdapter implements CreatePersonalesPort {
 
     private final AlumnoGuaraniClient alumnoGuaraniClient;
+    private final CreatePersonalesResponseMapper responseMapper;
 
     @Override
-    public CreatePersonalesResponse createPersonales(AlumnoGuarani alumno) {
-        PersonaGuarani persona = alumno == null ? null : alumno.getPersonaRel();
+    public CreatePersonalesResult createPersonales(AlumnoGuarani alumno) {
+        AlumnoPersona persona = alumno == null ? null : alumno.getPersonaRel();
         var documento = persona == null ? null : persona.getDocumentoPrincipalRel();
         String nroDocumento = documento == null ? null : documento.getNroDocumento();
 
@@ -45,11 +46,11 @@ public class CreatePersonalesAdapter implements CreatePersonalesPort {
             log.error("core no devolvió respuesta para el documento {}", numero.getDigitos());
             return falla(alumno);
         }
-        return response;
+        return responseMapper.toDomain(response);
     }
 
-    private CreatePersonalesResponse falla(AlumnoGuarani alumno) {
-        return CreatePersonalesResponse.builder()
+    private CreatePersonalesResult falla(AlumnoGuarani alumno) {
+        return CreatePersonalesResult.builder()
                 .result(false)
                 .alumnoGuarani(alumno)
                 .build();

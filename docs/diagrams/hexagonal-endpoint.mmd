@@ -4,6 +4,7 @@ sequenceDiagram
     participant Service as Application Service
     participant UseCase as Use Case
     participant JPA as JPA Repository Adapter
+    participant OwnerPort as Puerto de dominio (slice dueño)
     participant DB as PostgreSQL
 
     User->>REST: GET /api/tesoreria/guarani/{recurso}/{id}
@@ -13,9 +14,14 @@ sequenceDiagram
     JPA->>DB: SELECT * FROM table WHERE id=?
     DB-->>JPA: Entity
     JPA->>JPA: mapper::toDomain(entity)
-    JPA-->>UseCase: Domain model
+    opt Enriquecimiento con resúmenes de otro slice
+        JPA->>OwnerPort: findAll / findById (domain.ports.in)
+        OwnerPort-->>JPA: read models locales del slice dueño
+        JPA->>JPA: completa resumen local en el domain
+    end
+    JPA-->>UseCase: Domain model (con resúmenes locales)
     UseCase-->>Service: Domain model
     Service-->>REST: Domain model
     REST->>REST: mapper::toResponse(domain)
     REST-->>User: 200 OK DTO
-    Note over REST,DB: Aplica a alumno, persona, personaContacto, personaDocumento, propuesta, propuestaTipo, propuestaAspira, tipoDocumento, ubicacion, requisito, requisitoPresentado, requisitoTipo
+    Note over REST,DB: Aplica a alumno, persona, personaContacto, personaDocumento, propuesta, propuestaTipo, propuestaAspira, tipoDocumento, ubicacion, requisito, requisitoPresentado, requisitoTipo y demás slices. El adapter nunca importa entidades, repositorios ni modelos de otro slice.

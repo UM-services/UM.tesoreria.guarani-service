@@ -2,7 +2,6 @@ package um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.infrastructu
 
 import jakarta.persistence.*;
 import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoTipo.infrastructure.persistence.entity.RequisitoTipoGuaraniEntity;
 
 @Getter
 @Setter
@@ -18,11 +17,6 @@ public class RequisitoGuaraniEntity {
 
     private String nombre;
     private Integer requisitoTipo;
-
-    @OneToOne(optional = true)
-    @JoinColumn(name = "requisitoTipo", referencedColumnName = "requisitoTipo", insertable = false, updatable = false)
-    private RequisitoTipoGuaraniEntity requisitoTipoRel;
-
     private Integer requisitoSubordinadoDe;
     private String descripcion;
     private Integer regla;

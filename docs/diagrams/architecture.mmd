@@ -3,17 +3,17 @@ C4Context
 
     Person(user, "Usuario", "Consume APIs del servicio de tesorería")
 
-    System(guarani, "Tesoreria Guarani Service", "Microservicio de tesorería para el sistema Guarani")
+    System(guarani, "Tesoreria Guarani Service", "Microservicio de tesorería para el sistema Guarani; slices hexagonales aislados")
 
     System_Ext(consul, "HashiCorp Consul", "Service discovery y registro")
     System_Ext(feign_clients, "Servicios Internos", "Otros microservicios (Feign clients)")
     System_Ext(postgresql, "PostgreSQL", "Base de datos relacional (esquema negocio)")
-    System_Ext(core, "Tesoreria Core Service", "Procesamiento y gestión de personales")
+    System_Ext(core, "Tesoreria Core Service", "JWKS, permisos, catálogos, personales y preuniversitarios")
     System_Ext(audit, "Servicio de Auditoría", "Almacenamiento de eventos de auditoría")
 
     Rel(user, guarani, "Consulta endpoints REST", "HTTP/JSON")
     Rel(guarani, consul, "Registro y descubrimiento", "HTTP/8500")
     Rel(guarani, feign_clients, "Comunicación interna", "HTTP/OpenFeign")
-    Rel(guarani, postgresql, "Persistencia JPA", "JDBC/5432")
+    Rel(guarani, postgresql, "Persistencia JPA por slice dueño", "JDBC/5432")
     Rel(guarani, core, "JWKS, permisos, catálogos, personales y preuniversitarios", "HTTP/Feign")
     Rel(guarani, audit, "Envío de eventos de auditoría", "HTTP/JSON")

@@ -8,6 +8,7 @@ import um.tesoreria.guarani.hexagonal.guarani.academicas.responsableAcademica.in
 import um.tesoreria.guarani.hexagonal.guarani.academicas.responsableAcademica.infrastructure.persistence.repository.JpaResponsableAcademicaGuaraniRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -21,5 +22,10 @@ public class JpaResponsableAcademicaGuaraniRepositoryAdapter implements Responsa
         return jpaRepository.findAll().stream()
                 .map(mapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Optional<ResponsableAcademicaGuarani> findByResponsableAcademica(Integer responsableAcademica) {
+        return jpaRepository.findById(responsableAcademica).map(mapper::toDomain);
     }
 }

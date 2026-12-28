@@ -2,7 +2,6 @@ package um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.in
 
 import jakarta.persistence.*;
 import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.infrastructure.persistence.entity.RequisitoGuaraniEntity;
 
 import java.time.LocalDate;
 
@@ -25,9 +24,5 @@ public class RequisitoPresentadoGuaraniEntity {
     private LocalDate fechaAlta;
     private Integer requisitoDigital;
     private String observaciones;
-
-    @OneToOne(optional = true)
-    @JoinColumn(name = "requisito", updatable = false, insertable = false)
-    private RequisitoGuaraniEntity requisitoRel;
 
 }

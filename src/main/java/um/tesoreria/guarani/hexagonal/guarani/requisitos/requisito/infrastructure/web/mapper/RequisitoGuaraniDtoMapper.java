@@ -2,17 +2,12 @@ package um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.infrastructu
 
 import org.springframework.stereotype.Component;
 import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.domain.model.RequisitoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.domain.model.RequisitoTipoResumen;
 import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.infrastructure.web.dto.RequisitoGuaraniResponse;
-import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoTipo.infrastructure.web.mapper.RequisitoTipoGuaraniDtoMapper;
+import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.infrastructure.web.dto.RequisitoTipoResumenResponse;
 
 @Component
 public class RequisitoGuaraniDtoMapper {
-
-    private final RequisitoTipoGuaraniDtoMapper requisitoTipoDtoMapper;
-
-    public RequisitoGuaraniDtoMapper(RequisitoTipoGuaraniDtoMapper requisitoTipoDtoMapper) {
-        this.requisitoTipoDtoMapper = requisitoTipoDtoMapper;
-    }
 
     public RequisitoGuaraniResponse toResponse(RequisitoGuarani domain) {
         if (domain == null) return null;
@@ -20,7 +15,7 @@ public class RequisitoGuaraniDtoMapper {
                 .requisito(domain.getRequisito())
                 .nombre(domain.getNombre())
                 .requisitoTipo(domain.getRequisitoTipo())
-                .requisitoTipoRel(requisitoTipoDtoMapper.toResponse(domain.getRequisitoTipoRel()))
+                .requisitoTipoRel(toResponse(domain.getRequisitoTipoRel()))
                 .requisitoSubordinadoDe(domain.getRequisitoSubordinadoDe())
                 .descripcion(domain.getDescripcion())
                 .regla(domain.getRegla())
@@ -30,6 +25,18 @@ public class RequisitoGuaraniDtoMapper {
                 .tipoDocumentoDigital(domain.getTipoDocumentoDigital())
                 .requisitoEgreso(domain.getRequisitoEgreso())
                 .aplicaABecas(domain.getAplicaABecas())
+                .build();
+    }
+
+    private RequisitoTipoResumenResponse toResponse(RequisitoTipoResumen domain) {
+        if (domain == null) return null;
+        return RequisitoTipoResumenResponse.builder()
+                .requisitoTipo(domain.getRequisitoTipo())
+                .nombre(domain.getNombre())
+                .descripcion(domain.getDescripcion())
+                .regla(domain.getRegla())
+                .publico(domain.getPublico())
+                .icono(domain.getIcono())
                 .build();
     }
 }

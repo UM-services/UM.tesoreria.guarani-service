@@ -3,16 +3,13 @@ package um.tesoreria.guarani.hexagonal.guarani.academicas.responsableAcademica.i
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaResponsableAcademica.infrastructure.persistence.entity.PropuestaResponsableAcademicaGuaraniEntity;
 
-import java.util.List;
 
 @Getter
 @Setter
@@ -39,8 +36,6 @@ public class ResponsableAcademicaGuaraniEntity {
     @Column(nullable = false)
     private Integer institucion;
 
-    @OneToMany(mappedBy = "responsableAcademicaRel")
-    private List<PropuestaResponsableAcademicaGuaraniEntity> propuestas;
 
     @Column(name = "institucion_araucano")
     private Integer institucionAraucano;

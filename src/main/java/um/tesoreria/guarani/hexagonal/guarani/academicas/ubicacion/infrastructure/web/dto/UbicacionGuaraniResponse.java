@@ -1,7 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacion.infrastructure.web.dto;
 
 import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacionTipo.infrastructure.web.dto.UbicacionTipoGuaraniResponse;
 import java.math.BigDecimal;
 
 @Getter
@@ -13,7 +12,7 @@ public class UbicacionGuaraniResponse {
     private Integer ubicacion;
     private String nombre;
     private Integer ubicacionTipo;
-    private UbicacionTipoGuaraniResponse ubicacionTipoRel;
+    private UbicacionTipoResumenResponse ubicacionTipoRel;
     private Integer localidad;
     private String calle;
     private String numero;

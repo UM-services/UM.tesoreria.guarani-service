@@ -1,10 +1,10 @@
 package um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in;
 
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
 
 import java.util.List;
 
 public interface CreatePersonalesByNroDocumentoUseCase {
 
-    List<CreatePersonalesResponse> createPersonalesByNroDocumento(String nroDocumento);
+    List<CreatePersonalesResult> createPersonalesByNroDocumento(String nroDocumento);
 }
