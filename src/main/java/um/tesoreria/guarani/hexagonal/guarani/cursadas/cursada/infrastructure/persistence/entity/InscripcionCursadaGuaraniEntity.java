@@ -1,10 +1,9 @@
 package um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
 
 import java.time.OffsetDateTime;
-import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.persistence.entity.AlumnoGuaraniEntity;
 
 @Getter
 @Setter
@@ -31,9 +30,5 @@ public class InscripcionCursadaGuaraniEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "comision", insertable = false, updatable = false)
     private ComisionGuaraniEntity comisionRel;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "alumno", insertable = false, updatable = false)
-    private AlumnoGuaraniEntity alumnoRel;
 
 }

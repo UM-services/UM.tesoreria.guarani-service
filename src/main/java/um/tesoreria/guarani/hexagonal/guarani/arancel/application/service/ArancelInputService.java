@@ -2,15 +2,14 @@ package um.tesoreria.guarani.hexagonal.guarani.arancel.application.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.application.service.AlumnoGuaraniService;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.ArancelInputRequest;
-import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.ArancelInputResponse;
-import um.tesoreria.guarani.hexagonal.guarani.arancel.infrastructure.web.dto.ArancelMateriaResponse;
-import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.application.service.CursadaGuaraniService;
-import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.CursadaGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PeriodoCursada;
-import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PlanMateriaGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelAlumno;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelCursada;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelInputConsulta;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelInputResultado;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelMateriaResultado;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.model.ArancelPlanMateria;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.ports.out.ArancelAlumnoGateway;
+import um.tesoreria.guarani.hexagonal.guarani.arancel.domain.ports.out.ArancelCursadaGateway;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -31,13 +30,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ArancelInputService {
 
-    private final AlumnoGuaraniService alumnoService;
-    private final CursadaGuaraniService cursadaService;
+    private static final String PERIODO_OTRO = "OTRO";
 
-    public ArancelInputResponse getInput(ArancelInputRequest request) {
+    private final ArancelAlumnoGateway alumnoGateway;
+    private final ArancelCursadaGateway cursadaGateway;
+
+    public ArancelInputResultado getInput(ArancelInputConsulta request) {
         List<String> advertencias = new ArrayList<>();
 
-        List<AlumnoGuarani> alumnos = alumnoService.getAllByNroDocumento(request.getDocumento()).stream()
+        List<ArancelAlumno> alumnos = alumnoGateway.findByDocumento(request.getDocumento()).stream()
                 .filter(alumno -> request.getUbicacionId() == null
                         || Objects.equals(alumno.getUbicacion(), request.getUbicacionId()))
                 .filter(alumno -> request.getPlanVersion() == null
@@ -46,35 +47,35 @@ public class ArancelInputService {
 
         if (alumnos.isEmpty()) {
             advertencias.add("No se encontró alumno para el documento y filtros indicados");
-            List<ArancelMateriaResponse> plan = planMaterias(request.getPlanVersion()).stream()
-                    .map(this::toResponse)
+            List<ArancelMateriaResultado> plan = planMaterias(request.getPlanVersion()).stream()
+                    .map(this::toResultado)
                     .toList();
             return response(null, request, request.getPlanVersion(), List.of(), plan, advertencias);
         }
 
-        AlumnoGuarani alumno = alumnos.get(0);
+        ArancelAlumno alumno = alumnos.get(0);
         if (alumnos.size() > 1) {
             advertencias.add("Más de un alumno para el documento; se usa el primero (alumno "
                     + alumno.getAlumno() + ")");
         }
 
         Set<Integer> alumnoIds = alumnos.stream()
-                .map(AlumnoGuarani::getAlumno)
+                .map(ArancelAlumno::getAlumno)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
-        List<CursadaGuarani> cursadas = cursadaService
-                .getByAlumnoInAndAnioAcademico(alumnoIds, request.getAnioAcademico()).stream()
+        List<ArancelCursada> cursadas = cursadaGateway
+                .findByAlumnoInAndAnioAcademico(alumnoIds, request.getAnioAcademico()).stream()
                 .filter(cursada -> request.getResponsableAcademicaId() == null
                         || Objects.equals(cursada.getResponsableAcademica(), request.getResponsableAcademicaId()))
                 .toList();
 
         Integer planVersion = resolverPlanVersion(request.getPlanVersion(), alumno, cursadas, advertencias);
-        List<PlanMateriaGuarani> plan = planMaterias(planVersion);
+        List<ArancelPlanMateria> plan = planMaterias(planVersion);
 
-        List<ArancelMateriaResponse> materias = materias(cursadas, advertencias);
-        List<ArancelMateriaResponse> planResponse = plan.stream()
-                .map(this::toResponse)
+        List<ArancelMateriaResultado> materias = materias(cursadas, advertencias);
+        List<ArancelMateriaResultado> planResponse = plan.stream()
+                .map(this::toResultado)
                 .toList();
 
         if (cursadas.isEmpty()) {
@@ -87,8 +88,8 @@ public class ArancelInputService {
         return response(alumno, request, planVersion, materias, planResponse, advertencias);
     }
 
-    private Integer resolverPlanVersion(Integer solicitado, AlumnoGuarani alumno,
-                                        List<CursadaGuarani> cursadas, List<String> advertencias) {
+    private Integer resolverPlanVersion(Integer solicitado, ArancelAlumno alumno,
+                                        List<ArancelCursada> cursadas, List<String> advertencias) {
         if (solicitado != null) {
             return solicitado;
         }
@@ -96,7 +97,7 @@ public class ArancelInputService {
             return alumno.getPlanVersion();
         }
         Set<Integer> planes = cursadas.stream()
-                .map(CursadaGuarani::getPlanVersion)
+                .map(ArancelCursada::getPlanVersion)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         if (planes.size() > 1) {
@@ -105,24 +106,24 @@ public class ArancelInputService {
         return planes.stream().min(Integer::compareTo).orElse(null);
     }
 
-    private List<PlanMateriaGuarani> planMaterias(Integer planVersion) {
+    private List<ArancelPlanMateria> planMaterias(Integer planVersion) {
         if (planVersion == null) {
             return List.of();
         }
-        List<PlanMateriaGuarani> plan = cursadaService.getPlanMaterias(planVersion);
+        List<ArancelPlanMateria> plan = cursadaGateway.findPlanMaterias(planVersion);
         return plan == null ? List.of() : plan;
     }
 
-    private List<ArancelMateriaResponse> materias(List<CursadaGuarani> cursadas, List<String> advertencias) {
-        Map<String, ArancelMateriaResponse> unicas = new LinkedHashMap<>();
+    private List<ArancelMateriaResultado> materias(List<ArancelCursada> cursadas, List<String> advertencias) {
+        Map<String, ArancelMateriaResultado> unicas = new LinkedHashMap<>();
         boolean conOtro = false;
-        for (CursadaGuarani cursada : cursadas) {
+        for (ArancelCursada cursada : cursadas) {
             String periodo = periodo(cursada.getPeriodo());
-            if (PeriodoCursada.OTRO.name().equals(periodo)) {
+            if (PERIODO_OTRO.equals(periodo)) {
                 conOtro = true;
             }
             String key = cursada.getActividadCodigo() + "|" + cursada.getAnioPlan() + "|" + periodo;
-            unicas.putIfAbsent(key, ArancelMateriaResponse.builder()
+            unicas.putIfAbsent(key, ArancelMateriaResultado.builder()
                     .materiaId(cursada.getActividadCodigo())
                     .nombre(cursada.getActividadNombre())
                     .anioPlan(cursada.getAnioPlan())
@@ -135,23 +136,23 @@ public class ArancelInputService {
         return List.copyOf(unicas.values());
     }
 
-    private ArancelMateriaResponse toResponse(PlanMateriaGuarani materia) {
-        return ArancelMateriaResponse.builder()
+    private ArancelMateriaResultado toResultado(ArancelPlanMateria materia) {
+        return ArancelMateriaResultado.builder()
                 .materiaId(String.valueOf(materia.getMateriaId()))
                 .anioPlan(materia.getAnioPlan())
                 .periodo(periodo(materia.getPeriodo()))
                 .build();
     }
 
-    private String periodo(PeriodoCursada periodo) {
-        return periodo == null ? PeriodoCursada.OTRO.name() : periodo.name();
+    private String periodo(String periodo) {
+        return periodo == null ? PERIODO_OTRO : periodo;
     }
 
-    private ArancelInputResponse response(AlumnoGuarani alumno, ArancelInputRequest request,
-                                          Integer planVersion, List<ArancelMateriaResponse> materias,
-                                          List<ArancelMateriaResponse> planMaterias,
-                                          List<String> advertencias) {
-        return ArancelInputResponse.builder()
+    private ArancelInputResultado response(ArancelAlumno alumno, ArancelInputConsulta request,
+                                           Integer planVersion, List<ArancelMateriaResultado> materias,
+                                           List<ArancelMateriaResultado> planMaterias,
+                                           List<String> advertencias) {
+        return ArancelInputResultado.builder()
                 .alumno(alumno == null ? null : alumno.getAlumno())
                 .persona(alumno == null ? null : alumno.getPersona())
                 .documento(request.getDocumento())

@@ -6,15 +6,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPropuesta;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPropuestaResponsableAcademica;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.PersonaCore;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.CreatePersonalesByNroDocumentoUseCase;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.AlumnoGuaraniClient;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.PersonaCoreResponse;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.web.dto.PropuestaGuaraniResponse;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaResponsableAcademica.infrastructure.web.dto.PropuestaResponsableAcademicaGuaraniResponse;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.CreatePreuniversitarioPort;
 
-import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,65 +31,67 @@ class CreatePreuniversitarioByNroDocumentoUseCaseImplTest {
     private CreatePersonalesByNroDocumentoUseCase createPersonalesByNroDocumentoUseCase;
 
     @Mock
-    private AlumnoGuaraniClient alumnoGuaraniClient;
+    private CreatePreuniversitarioPort createPreuniversitarioPort;
 
     @InjectMocks
     private CreatePreuniversitarioByNroDocumentoUseCaseImpl useCase;
 
     @Test
     void sendsCompletePersonalesToCore() {
-        var personales = personales(PersonaCoreResponse.builder().uniqueId(99L).personaId(new BigDecimal("1234567")).documentoId(1).build(),
-                propuesta(List.of(PropuestaResponsableAcademicaGuaraniResponse.builder().responsableAcademica(5).build())));
+        var personales = personales(PersonaCore.builder().uniqueId(99L).documentoId(1).build(),
+                propuesta(List.of(AlumnoPropuestaResponsableAcademica.builder().responsableAcademica(5).build())));
         var preuniversitario = AlumnoGuarani.builder().alumno(1).build();
         when(createPersonalesByNroDocumentoUseCase.createPersonalesByNroDocumento(DOCUMENTO)).thenReturn(List.of(personales));
-        when(alumnoGuaraniClient.createPreuniversitario(personales)).thenReturn(preuniversitario);
+        when(createPreuniversitarioPort.createPreuniversitario(personales)).thenReturn(Optional.of(preuniversitario));
 
         assertThat(useCase.createPreuniversitarioByNroDocumento(DOCUMENTO)).containsExactly(preuniversitario);
     }
 
     @Test
     void skipsAlumnosWhosePersonalesWereNotCreated() {
-        var fallido = CreatePersonalesResponse.builder().result(false).alumnoGuarani(alumno()).build();
+        var fallido = CreatePersonalesResult.builder().result(false).alumnoGuarani(alumno()).build();
         when(createPersonalesByNroDocumentoUseCase.createPersonalesByNroDocumento(DOCUMENTO)).thenReturn(List.of(fallido));
 
         assertThat(useCase.createPreuniversitarioByNroDocumento(DOCUMENTO)).isEmpty();
 
-        verifyNoInteractions(alumnoGuaraniClient);
+        verifyNoInteractions(createPreuniversitarioPort);
     }
 
     @Test
     void skipsAlumnosWithoutAPersonaEvenWhenResultIsTrue() {
-        var sinPersona = CreatePersonalesResponse.builder().result(true).alumnoGuarani(alumno()).propuestaGuarani(propuesta(List.of())).build();
+        var sinPersona = CreatePersonalesResult.builder().result(true).alumnoGuarani(alumno()).propuestaGuarani(propuesta(List.of())).build();
         when(createPersonalesByNroDocumentoUseCase.createPersonalesByNroDocumento(DOCUMENTO)).thenReturn(List.of(sinPersona));
 
         assertThat(useCase.createPreuniversitarioByNroDocumento(DOCUMENTO)).isEmpty();
 
-        verifyNoInteractions(alumnoGuaraniClient);
+        verifyNoInteractions(createPreuniversitarioPort);
     }
 
     @Test
     void skipsAlumnosWithoutAcademicResponsibleBecauseCoreCannotResolveIt() {
-        var sinResponsable = personales(PersonaCoreResponse.builder().uniqueId(99L).build(), propuesta(List.of()));
+        var sinResponsable = personales(PersonaCore.builder().uniqueId(99L).build(), propuesta(List.of()));
         when(createPersonalesByNroDocumentoUseCase.createPersonalesByNroDocumento(DOCUMENTO)).thenReturn(List.of(sinResponsable));
 
         assertThat(useCase.createPreuniversitarioByNroDocumento(DOCUMENTO)).isEmpty();
 
-        verifyNoInteractions(alumnoGuaraniClient);
+        verifyNoInteractions(createPreuniversitarioPort);
     }
 
     @Test
     void keepsProcessingTheRestWhenCoreFailsForOneAlumno() {
-        var ok = personales(PersonaCoreResponse.builder().uniqueId(99L).build(), propuesta(List.of(PropuestaResponsableAcademicaGuaraniResponse.builder().responsableAcademica(5).build())));
+        var ok = personales(PersonaCore.builder().uniqueId(99L).build(),
+                propuesta(List.of(AlumnoPropuestaResponsableAcademica.builder().responsableAcademica(5).build())));
         when(createPersonalesByNroDocumentoUseCase.createPersonalesByNroDocumento(DOCUMENTO)).thenReturn(List.of(ok));
-        when(alumnoGuaraniClient.createPreuniversitario(any(CreatePersonalesResponse.class))).thenThrow(new IllegalStateException("core caído"));
+        when(createPreuniversitarioPort.createPreuniversitario(any(CreatePersonalesResult.class)))
+                .thenThrow(new IllegalStateException("core caído"));
 
         assertThat(useCase.createPreuniversitarioByNroDocumento(DOCUMENTO)).isEmpty();
 
-        verify(alumnoGuaraniClient).createPreuniversitario(ok);
+        verify(createPreuniversitarioPort).createPreuniversitario(ok);
     }
 
-    private CreatePersonalesResponse personales(PersonaCoreResponse persona, PropuestaGuaraniResponse propuesta) {
-        return CreatePersonalesResponse.builder()
+    private CreatePersonalesResult personales(PersonaCore persona, AlumnoPropuesta propuesta) {
+        return CreatePersonalesResult.builder()
                 .result(true)
                 .alumnoGuarani(alumno())
                 .persona(persona)
@@ -101,7 +103,7 @@ class CreatePreuniversitarioByNroDocumentoUseCaseImplTest {
         return AlumnoGuarani.builder().alumno(1).persona(4500).propuesta(3).build();
     }
 
-    private PropuestaGuaraniResponse propuesta(List<PropuestaResponsableAcademicaGuaraniResponse> responsables) {
-        return PropuestaGuaraniResponse.builder().propuesta(3).responsablesAcademicas(responsables).build();
+    private AlumnoPropuesta propuesta(List<AlumnoPropuestaResponsableAcademica> responsables) {
+        return AlumnoPropuesta.builder().propuesta(3).responsablesAcademicas(responsables).build();
     }
 }

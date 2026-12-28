@@ -8,4 +8,5 @@ import java.util.Optional;
 public interface PersonaContactoGuaraniRepository {
     Optional<PersonaContactoGuarani> findByPersonaContacto(Integer personaContacto);
     List<PersonaContactoGuarani> findAll();
+    List<PersonaContactoGuarani> findAllByPersona(Integer persona);
 }

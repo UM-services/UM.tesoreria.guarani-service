@@ -4,18 +4,24 @@ sequenceDiagram
     participant Service as Application Service
     participant UseCase as Use Case
     participant JPA as JPA Repository Adapter
+    participant OwnerPort as Puertos de dominio (slices dueños)
     participant DB as PostgreSQL
 
-    User->>REST: GET /api/tesoreria/guarani/{recurso}/
+    User->>REST: GET /api/tesoreria/guarani/{recurso}
     REST->>Service: getAll{Recursos}()
     Service->>UseCase: getAll{Recursos}()
     UseCase->>JPA: findAll()
     JPA->>DB: SELECT * FROM table
     DB-->>JPA: List~Entity~
     JPA->>JPA: stream().map(mapper::toDomain)
+    opt Enriquecimiento de resúmenes locales
+        JPA->>OwnerPort: puertos domain.ports.in del slice dueño
+        OwnerPort-->>JPA: tipos / responsables / personas como read models
+        JPA->>JPA: completa resúmenes sin asociaciones JPA cruzadas
+    end
     JPA-->>UseCase: List~Domain~
     UseCase-->>Service: List~Domain~
     Service-->>REST: List~Domain~
     REST->>REST: stream().map(mapper::toResponse)
     REST-->>User: 200 OK List~DTO~
-    Note over REST,DB: Actualmente implementado en propuesta, propuestaTipo, tipoDocumento, ubicacion, ubicacionTipo, responsableAcademica, requisito, requisitoPresentado y requisitoTipo
+    Note over REST,DB: Implementado en propuesta, propuestaTipo, tipoDocumento, ubicacion, ubicacionTipo, responsableAcademica, requisito, requisitoPresentado, requisitoTipo y moroso/morosoExt. Sin imports cruzados entre slices.

@@ -7,6 +7,8 @@ import java.util.List;
 public interface PropuestaResponsableAcademicaGuaraniRepository {
     List<PropuestaResponsableAcademicaGuarani> findAllByResponsableAcademica(Integer responsableAcademica);
 
+    List<PropuestaResponsableAcademicaGuarani> findAllByPropuesta(Integer propuesta);
+
     List<PropuestaResponsableAcademicaGuarani> findAllByResponsableAcademicaAndPropuestaTipo(
             Integer responsableAcademica, Integer propuestaTipo);
 }

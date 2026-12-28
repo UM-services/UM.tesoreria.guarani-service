@@ -3,16 +3,9 @@ package um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacion.infrastructu
 import org.springframework.stereotype.Component;
 import um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacion.domain.model.UbicacionGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacion.infrastructure.persistence.entity.UbicacionGuaraniEntity;
-import um.tesoreria.guarani.hexagonal.guarani.academicas.ubicacionTipo.infrastructure.persistence.mapper.UbicacionTipoGuaraniMapper;
 
 @Component
 public class UbicacionGuaraniMapper {
-
-    private final UbicacionTipoGuaraniMapper ubicacionTipoMapper;
-
-    public UbicacionGuaraniMapper(UbicacionTipoGuaraniMapper ubicacionTipoMapper) {
-        this.ubicacionTipoMapper = ubicacionTipoMapper;
-    }
 
     public UbicacionGuaraniEntity toEntity(UbicacionGuarani domain) {
         if (domain == null) return null;
@@ -20,7 +13,6 @@ public class UbicacionGuaraniMapper {
                 .ubicacion(domain.getUbicacion())
                 .nombre(domain.getNombre())
                 .ubicacionTipo(domain.getUbicacionTipo())
-                .ubicacionTipoRel(ubicacionTipoMapper.toEntity(domain.getUbicacionTipoRel()))
                 .localidad(domain.getLocalidad())
                 .calle(domain.getCalle())
                 .numero(domain.getNumero())
@@ -40,7 +32,6 @@ public class UbicacionGuaraniMapper {
                 .ubicacion(entity.getUbicacion())
                 .nombre(entity.getNombre())
                 .ubicacionTipo(entity.getUbicacionTipo())
-                .ubicacionTipoRel(ubicacionTipoMapper.toDomain(entity.getUbicacionTipoRel()))
                 .localidad(entity.getLocalidad())
                 .calle(entity.getCalle())
                 .numero(entity.getNumero())

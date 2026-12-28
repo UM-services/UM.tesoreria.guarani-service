@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface RequisitoPresentadoRepository {
     Optional<RequisitoPresentadoGuarani> findByRequisitoPresentadoId(Integer requisitoPresentadoId);
     List<RequisitoPresentadoGuarani> findAll();
+
+    List<RequisitoPresentadoGuarani> findAllByPersona(Integer persona);
 }

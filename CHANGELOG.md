@@ -1,5 +1,22 @@
 # Changelog
 
+## [7.1.0] - 2026-12-28
+
+### Added
+- **Morosidad de alumnos** (`src/main/java/um/tesoreria/guarani/hexagonal/guarani/morosidad`): `PUT /api/tesoreria/guarani/morosidad/{alumno}` con body `{moroso, nroTransaccion, deuda}` aplica o remueve la morosidad de tesorería (tipo de deuda 1). Si `moroso=true`, crea la cabecera `moroso` cuando falta (requiere `nroTransaccion`) y crea o actualiza la extensión de deuda; si `moroso=false`, elimina la extensión de tesorería y conserva la cabecera si queda una deuda preexistente (tipo de deuda 2). Valida que el alumno exista en core (`MorosidadAlumnoAdapter`).
+- **CRUD de morosos y extensiones**: `GET/POST/PUT/DELETE /api/tesoreria/guarani/moroso` (más `GET /moroso/alumno/{alumno}` y `GET /moroso/transaccion/{nroTransaccion}`) y `GET/POST/PUT/DELETE /api/tesoreria/guarani/morosoExt` (más `GET /morosoExt/moroso/{idMorosoExt}`). Nuevos permisos `guarani.morosidad.consultar` (lecturas) y `guarani.morosidad.administrar` (escrituras), además de `guarani.cursadas.servicio` para llamadas internas.
+- **Tests de morosidad**: `ApplyMorosidadAlumnoUseCaseImplTest`, `MorosidadAlumnoControllerTest`, `MorosoGuaraniServiceTest`/`MorosoGuaraniControllerTest`, `MorosoExtGuaraniServiceTest`/`MorosoExtGuaraniControllerTest`, tests de adaptadores/repositorios y `MorosidadPostgresDevIT` (opt-in con `GUARANI_DEV_IT=true`).
+- **Guardrail de arquitectura** (`src/test/java/um/tesoreria/guarani/architecture/CrossSliceArchitectureGuardTest.java` + `src/test/resources/architecture/`): valida capas, pureza de domain, aplicación sin infraestructura/otros slices, infrastructure sólo por `domain.ports.in`, controllers sin entidades, ausencia de `@Query` y `@EntityGraph`; baselines shrink-only en 0 entradas.
+
+### Changed
+- **Refactor hexagonal de slices** (`src/main/java/um/tesoreria/guarani/hexagonal/guarani`): se eliminó todo el cross-slice (67 archivos con imports cruzados) y el uso de servicios/DTOs/mappers de otros slices. Cada slice conserva modelos y DTOs propios; los consumidores usan puertos `domain.ports.in` del slice dueño mediante gateways/adaptadores en `infrastructure`. Se retiraron las asociaciones JPA entre slices, los `@EntityGraph` (4 repositorios) y se activó `spring.jpa.open-in-view: false`. No cambian rutas REST, permisos, DDL, transacciones ni contratos JSON.
+- **Eliminación de `Jsonifier`/`Jsonifyable`** (`src/main/java/um/tesoreria/guarani/util`): los logs usan parámetros SLF4J; no queda `util/` en el proyecto.
+- **Nuevos puertos y read models**: búsqueda de documentos por número movida a `personaDocumento`, enriquecimiento de personas/propuestas/requisitos/ubicaciones vía puertos públicos, gateways de arancel y morosidad, y modelos locales con los mismos campos JSON que los originales.
+- **Tests**: 139 tests en verde; nuevos tests de `FindPersonaDocumentosByNroDocumentoUseCaseImpl`, de morosidad y adaptación de los tests de slices a los nuevos modelos/puertos.
+- **Docker runtime-only y CI**: `Dockerfile` deja de compilar dentro de la imagen y copia `target/um.tesoreria.guarani-service.jar` (agrega `curl` y usuario no root con `--no-cache`); `.dockerignore` excluye fuentes y deja sólo el JAR de `target/`. `maven.yml`, `deploy-develop.yml` y `deploy-staging.yml` suben/descargan el artefacto JAR entre los jobs de verificación e imagen y parallelizan tests con `-Dsurefire.forkCount=2`; `pom.xml` agrega `maven-surefire-plugin` con `forkCount=${surefire.forkCount}` (default 1) y `reuseForks=true`. `generate-docs.yml` actualiza `actions/upload-pages-artifact` a `v5`.
+- **Documentación**: `README.md` y `docs/diagrams/*.mmd` describen los slices hexagonales aislados, los puertos `domain.ports.in` y los nuevos endpoints de morosidad; se agrega `docs/plan-refactor-hexagonal-slices.md`.
+- **Verificación en contenedor (2026-12-24)**: imagen reconstruida, contenedor healthy, Consul passing y smoke OK de `/actuator/health`, `/cursada/documento/{doc}/anioAcademico/{anio}` y `POST /arancel/input`; endpoints sin JWT rechazan con 401.
+
 ## [7.0.1] - 2026-12-14
 
 ### Changed

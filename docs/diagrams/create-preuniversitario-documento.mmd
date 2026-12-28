@@ -4,11 +4,9 @@ sequenceDiagram
     participant Service as AlumnoGuaraniService
     participant CBNUC as CreatePreuniversitarioByNroDocumento UseCase
     participant PersonalesUC as CreatePersonalesByNroDocumento UseCase
-    participant GetUC as GetAlumnosByNroDocumento UseCase
-    participant JPA as JPA Repository Adapter
-    participant DB as PostgreSQL
-    participant Port as CreatePersonalesPort
-    participant Adapter as CreatePersonalesAdapter
+    participant Port as CreatePreuniversitarioPort
+    participant Adapter as CreatePreuniversitarioAdapter
+    participant ResponseMapper as CreatePersonalesResponseMapper
     participant Feign as AlumnoGuaraniClient
     participant Core as Tesoreria Core Service
 
@@ -16,31 +14,25 @@ sequenceDiagram
     REST->>Service: createPreuniversitarioByNroDocumento(nroDocumento)
     Service->>CBNUC: createPreuniversitarioByNroDocumento(nroDocumento)
     CBNUC->>PersonalesUC: createPersonalesByNroDocumento(nroDocumento)
-    PersonalesUC->>GetUC: getByNroDocumento(nroDocumento)
-    GetUC->>JPA: findAllByNroDocumento(nroDocumento)
-    JPA->>DB: SELECT por nro_documento exacto y, si no hay coincidencia, por los digitos
-    DB-->>JPA: List~AlumnoGuaraniEntity~
-    JPA-->>GetUC: List~AlumnoGuarani~
-    GetUC-->>PersonalesUC: List~AlumnoGuarani~
-    loop For each alumno
-        PersonalesUC->>Port: createPersonales(alumno)
-        Port->>Adapter: createPersonales(alumno)
-        Adapter->>Adapter: separa prefijo, digitos y posfijo del nroDocumento
-        Adapter->>Feign: createPersonales(alumno normalizado)
-        Feign->>Core: POST /api/tesoreria/core/guarani/alumno/create/personales
-        Core-->>Feign: CreatePersonalesResponse
-        Feign-->>Adapter: CreatePersonalesResponse
-        Adapter-->>Port: CreatePersonalesResponse
-        Port-->>PersonalesUC: CreatePersonalesResponse
+    PersonalesUC-->>CBNUC: List~CreatePersonalesResult~ (flujo de personales)
+    alt Sin resultados
+        CBNUC-->>Service: lista vacía
+    else Con resultados
+        loop For each CreatePersonalesResult
+            CBNUC->>CBNUC: valida alumnoEstaCreado (result, alumno, propuesta con responsable académica)
+            CBNUC->>Port: createPreuniversitario(personales)
+            Port->>Adapter: createPreuniversitario(personales)
+            Adapter->>ResponseMapper: toResponse(personales)
+            ResponseMapper-->>Adapter: CreatePersonalesResponse
+            Adapter->>Feign: createPreuniversitario(response)
+            Feign->>Core: POST /api/tesoreria/core/guarani/alumno/create/preuniversitario
+            Core-->>Feign: AlumnoGuarani
+            Feign-->>Adapter: AlumnoGuarani
+            Adapter-->>CBNUC: Optional~AlumnoGuarani~
+        end
+        CBNUC-->>Service: List~AlumnoGuarani~
     end
-    PersonalesUC-->>CBNUC: List~CreatePersonalesResponse~
-    loop For each personales response con result verdadero
-        CBNUC->>Feign: createPreuniversitario(response)
-        Feign->>Core: POST /api/tesoreria/core/guarani/alumno/create/preuniversitario
-        Core-->>Feign: AlumnoGuarani
-        Feign-->>CBNUC: AlumnoGuarani
-    end
-    CBNUC-->>Service: List~AlumnoGuarani~
     Service-->>REST: List~AlumnoGuarani~
     REST->>REST: stream().map(mapper::toResponse)
     REST-->>User: 200 OK List~AlumnoGuaraniResponse~
+    Note over Adapter,Core: CreatePreuniversitarioAdapter y CreatePersonalesResponseMapper aíslan al dominio de Feign y de los DTOs de core.

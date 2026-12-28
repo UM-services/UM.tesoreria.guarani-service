@@ -3,10 +3,9 @@ package um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.application.usec
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByNroDocumentoUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.CursadaGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.ports.in.GetCursadasByNroDocumentoAndAnioAcademicoUseCase;
+import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.ports.out.CursadaAlumnoGateway;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.ports.out.CursadaGuaraniRepository;
 
 import java.util.Comparator;
@@ -27,7 +26,7 @@ public class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImpl implements Get
             .thenComparing(CursadaGuarani::getActividadCodigo, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(CursadaGuarani::getPeriodoLectivo, Comparator.nullsLast(Comparator.naturalOrder()));
 
-    private final GetAlumnosByNroDocumentoUseCase getAlumnosByNroDocumentoUseCase;
+    private final CursadaAlumnoGateway cursadaAlumnoGateway;
     private final CursadaGuaraniRepository repository;
 
     private record Clave(Integer propuesta, Integer planVersion, String actividadCodigo, Integer periodoLectivo) {
@@ -35,11 +34,7 @@ public class GetCursadasByNroDocumentoAndAnioAcademicoUseCaseImpl implements Get
 
     @Override
     public List<CursadaGuarani> getByNroDocumentoAndAnioAcademico(String nroDocumento, Integer anioAcademico) {
-        // El use case de alumno también devuelve personas sin alumno (alumno == null): se descartan.
-        Set<Integer> alumnos = getAlumnosByNroDocumentoUseCase.getByNroDocumento(nroDocumento).stream()
-                .map(AlumnoGuarani::getAlumno)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        Set<Integer> alumnos = new java.util.LinkedHashSet<>(cursadaAlumnoGateway.findAlumnoIdsByNroDocumento(nroDocumento));
         if (alumnos.isEmpty()) {
             return List.of();
         }

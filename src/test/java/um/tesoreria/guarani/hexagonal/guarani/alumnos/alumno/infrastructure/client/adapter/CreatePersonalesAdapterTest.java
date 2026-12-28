@@ -1,17 +1,18 @@
 package um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.adapter;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPersona;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPersonaDocumento;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.AlumnoGuaraniClient;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.PersonaCoreResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.persona.domain.model.PersonaGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.personaDocumento.domain.model.PersonaDocumentoGuarani;
 
 import java.math.BigDecimal;
 
@@ -31,8 +32,12 @@ class CreatePersonalesAdapterTest {
     @Mock
     private AlumnoGuaraniClient alumnoGuaraniClient;
 
-    @InjectMocks
     private CreatePersonalesAdapter adapter;
+
+    @BeforeEach
+    void setUp() {
+        adapter = new CreatePersonalesAdapter(alumnoGuaraniClient, new CreatePersonalesResponseMapper());
+    }
 
     @Test
     void sendsNumericDocumentAndDocumentLettersToCore() {
@@ -52,13 +57,15 @@ class CreatePersonalesAdapterTest {
         assertThat(personaRel.getNumeroPrefijo()).isEqualTo("AA");
         assertThat(personaRel.getNumeroPosfijo()).isEqualTo("B");
         assertThat(personaRel.getPersona()).isEqualTo(GUARANI_PERSONA);
-        assertThat(response).isSameAs(esperado);
+        assertThat(response.getResult()).isTrue();
+        assertThat(response.getPersona().getUniqueId()).isEqualTo(99L);
     }
 
     @Test
     void sendsEmptySuffixesWhenTheDocumentHasNoLetters() {
         var alumno = alumno("1234567");
-        when(alumnoGuaraniClient.createPersonales(any(AlumnoGuarani.class))).thenReturn(CreatePersonalesResponse.builder().result(true).build());
+        when(alumnoGuaraniClient.createPersonales(any(AlumnoGuarani.class)))
+                .thenReturn(CreatePersonalesResponse.builder().result(true).build());
 
         adapter.createPersonales(alumno);
 
@@ -74,7 +81,8 @@ class CreatePersonalesAdapterTest {
     void completesGuaraniPersonaFromTheAlumnoWhenThePersonaHasNoId() {
         var alumno = alumno("1234567");
         alumno.getPersonaRel().setPersona(null);
-        when(alumnoGuaraniClient.createPersonales(any(AlumnoGuarani.class))).thenReturn(CreatePersonalesResponse.builder().result(true).build());
+        when(alumnoGuaraniClient.createPersonales(any(AlumnoGuarani.class)))
+                .thenReturn(CreatePersonalesResponse.builder().result(true).build());
 
         adapter.createPersonales(alumno);
 
@@ -99,7 +107,7 @@ class CreatePersonalesAdapterTest {
         var alumno = AlumnoGuarani.builder()
                 .alumno(ALUMNO)
                 .persona(GUARANI_PERSONA)
-                .personaRel(PersonaGuarani.builder().persona(GUARANI_PERSONA).build())
+                .personaRel(AlumnoPersona.builder().persona(GUARANI_PERSONA).build())
                 .build();
 
         var response = adapter.createPersonales(alumno);
@@ -123,9 +131,9 @@ class CreatePersonalesAdapterTest {
         return AlumnoGuarani.builder()
                 .alumno(ALUMNO)
                 .persona(GUARANI_PERSONA)
-                .personaRel(PersonaGuarani.builder()
+                .personaRel(AlumnoPersona.builder()
                         .persona(GUARANI_PERSONA)
-                        .documentoPrincipalRel(PersonaDocumentoGuarani.builder()
+                        .documentoPrincipalRel(AlumnoPersonaDocumento.builder()
                                 .nroDocumento(nroDocumento)
                                 .build())
                         .build())

@@ -4,15 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPersona;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.PersonaCore;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.CreatePersonalesByNroDocumentoUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByNroDocumentoUseCase;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.AlumnoPropuestaGateway;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.CreatePersonalesPort;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.PersonaCoreResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.persona.domain.model.PersonaGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.application.service.PropuestaGuaraniService;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.web.mapper.PropuestaGuaraniDtoMapper;
-import um.tesoreria.guarani.util.Jsonifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,21 +24,18 @@ public class CreatePersonalesByNroDocumentoUseCaseImpl implements CreatePersonal
 
     private final GetAlumnosByNroDocumentoUseCase getAlumnosByNroDocumentoUseCase;
     private final CreatePersonalesPort createPersonalesPort;
-    private final PropuestaGuaraniService propuestaGuaraniService;
-    private final PropuestaGuaraniDtoMapper propuestaGuaraniDtoMapper;
+    private final AlumnoPropuestaGateway alumnoPropuestaGateway;
 
     @Override
-    public List<CreatePersonalesResponse> createPersonalesByNroDocumento(String nroDocumento) {
-        log.debug("\n\nCreating personales for document: {}\n\n", nroDocumento);
+    public List<CreatePersonalesResult> createPersonalesByNroDocumento(String nroDocumento) {
+        log.debug("Creating personales for document: {}", nroDocumento);
 
-        log.debug("\n\nLeyendo desde Guarani\n\n");
         List<AlumnoGuarani> alumnos = getAlumnosByNroDocumentoUseCase.getByNroDocumento(nroDocumento);
         if (alumnos == null || alumnos.isEmpty()) {
             return List.of();
         }
 
-        log.debug("\n\nCreando desde Guarani\n\n");
-        List<CreatePersonalesResponse> created = new ArrayList<>();
+        List<CreatePersonalesResult> created = new ArrayList<>();
         for (AlumnoGuarani alumno : alumnos) {
             var alumnoFull = createPersonalesPort.createPersonales(alumno);
             if (alumnoFull == null) {
@@ -48,22 +43,22 @@ public class CreatePersonalesByNroDocumentoUseCaseImpl implements CreatePersonal
                 continue;
             }
             if (!alumnoFull.esCreado()) {
-                log.warn("No se crearon los personales del alumno {}: {}", alumno.getAlumno(), Jsonifier.builder(alumnoFull).build());
+                log.warn("No se crearon los personales del alumno {}", alumno.getAlumno());
                 created.add(alumnoFull);
                 continue;
             }
             if (alumno.getPropuesta() != null) {
-                var propuestaGuarani = propuestaGuaraniService.getByPropuestaId(alumno.getPropuesta());
-                alumnoFull.setPropuestaGuarani(propuestaGuaraniDtoMapper.toResponse(propuestaGuarani));
+                alumnoPropuestaGateway.findByPropuestaId(alumno.getPropuesta())
+                        .ifPresent(alumnoFull::setPropuestaGuarani);
             }
             verificarNumeroDocumentoGuardado(alumno.getPersonaRel(), alumnoFull.getPersona());
             created.add(alumnoFull);
         }
-        log.debug("\n\nAlumnos Creados -> {}\n\n", Jsonifier.builder(created).build());
+        log.debug("Alumnos creados: {}", created.size());
         return created;
     }
 
-    private void verificarNumeroDocumentoGuardado(PersonaGuarani personaGuarani, PersonaCoreResponse persona) {
+    private void verificarNumeroDocumentoGuardado(AlumnoPersona personaGuarani, PersonaCore persona) {
         if (personaGuarani == null || persona == null) {
             return;
         }
