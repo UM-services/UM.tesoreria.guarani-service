@@ -2,7 +2,6 @@ package um.tesoreria.guarani.hexagonal.guarani.alumnos.personaDocumento.infrastr
 
 import jakarta.persistence.*;
 import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.tipoDocumento.infrastructure.persistence.entity.TipoDocumentoGuaraniEntity;
 
 import java.time.LocalDate;
 
@@ -21,11 +20,6 @@ public class PersonaDocumentoGuaraniEntity {
     private Integer persona;
     private Short paisDocumento;
     private Short tipoDocumento;
-
-    @OneToOne(optional = true)
-    @JoinColumn(name = "tipoDocumento", referencedColumnName = "tipoDocumento", insertable = false, updatable = false)
-    private TipoDocumentoGuaraniEntity tipoDocumentoRel;
-
     private String nroDocumento;
     private LocalDate fechaOtorgamiento;
     private LocalDate fechaVencimiento;

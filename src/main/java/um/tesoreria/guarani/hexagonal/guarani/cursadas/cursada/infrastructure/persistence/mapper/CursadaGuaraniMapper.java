@@ -7,7 +7,6 @@ import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.pe
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.ElementoPlanGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.InscripcionCursadaGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.PeriodoGuaraniEntity;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.entity.PropuestaGuaraniEntity;
 
 import java.util.Collection;
 import java.util.Map;
@@ -25,13 +24,16 @@ public class CursadaGuaraniMapper {
      * actividad sea semestral. Si el plan no define un único período, se usa el de la comisión.
      *
      * @param planes          filas de sga_elementos_plan del par exacto (planVersion, elemento) de la inscripción
+     * @param propuestaNombre nombre de la propuesta del alumno (puerto público de propuestas)
      * @param nombresPeriodo  nombre de cada período genérico del plan, por id
      */
     public CursadaGuarani toDomain(InscripcionCursadaGuaraniEntity inscripcion,
                                    Collection<ElementoPlanGuaraniEntity> planes,
-                                   PropuestaGuaraniEntity propuesta,
+                                   Integer propuesta,
+                                   String propuestaNombre,
                                    Integer responsableAcademica,
-                                   Map<Integer, String> nombresPeriodo) {
+                                   Map<Integer, String> nombresPeriodo,
+                                   Short anioCursada) {
         if (inscripcion == null) {
             return null;
         }
@@ -44,10 +46,10 @@ public class CursadaGuaraniMapper {
                 : nombresPeriodo.get(periodoPlan);
         return CursadaGuarani.builder()
                 .inscripcion(inscripcion.getInscripcion())
-                .alumno(inscripcion.getAlumnoRel().getAlumno())
+                .alumno(inscripcion.getAlumno())
                 .responsableAcademica(responsableAcademica)
-                .propuesta(inscripcion.getAlumnoRel().getPropuesta())
-                .propuestaNombre(propuesta == null ? null : propuesta.getNombre())
+                .propuesta(propuesta)
+                .propuestaNombre(propuestaNombre)
                 .planVersion(inscripcion.getPlanVersion())
                 .actividadCodigo(comision.getElementoRel().getCodigo())
                 .actividadNombre(comision.getElementoRel().getNombre())
@@ -57,7 +59,7 @@ public class CursadaGuaraniMapper {
                 .periodoLectivo(comision.getPeriodoLectivo())
                 .periodoLectivoNombre(periodoComision.getNombre())
                 .periodoNombre(periodoNombre)
-                .anioCursada(inscripcion.getAlumnoRel().getAnioCursada())
+                .anioCursada(anioCursada)
                 .fechaInscripcion(inscripcion.getFechaInscripcion() == null
                         ? null : inscripcion.getFechaInscripcion().toLocalDate())
                 .build();

@@ -4,6 +4,7 @@ sequenceDiagram
     participant Service as Application Service
     participant UseCase as Use Case
     participant JPA as JPA Repository Adapter
+    participant OwnerPorts as Puertos domain.ports.in (slices dueños)
     participant DB as PostgreSQL
 
     User->>REST: GET /api/tesoreria/guarani/ubicacion/tipo/{ubicacionTipo}
@@ -12,6 +13,8 @@ sequenceDiagram
     UseCase->>JPA: findAllByUbicacionTipo(ubicacionTipo)
     JPA->>DB: SELECT locations by type
     DB-->>JPA: List of location entities
+    JPA->>OwnerPorts: enrich ubicacionTipoRel desde ubicacionTipo
+    OwnerPorts-->>JPA: read models locales
     JPA-->>UseCase: List of location domains
     UseCase-->>Service: List of location domains
     Service-->>REST: List of location domains
@@ -23,6 +26,8 @@ sequenceDiagram
     UseCase->>JPA: findAllByResponsableAcademica(responsableAcademica)
     JPA->>DB: SELECT proposal relationships
     DB-->>JPA: Proposal relationship entities
+    JPA->>OwnerPorts: enrich responsable académica y propuesta local
+    OwnerPorts-->>JPA: read models locales (responsable, propuesta, tipo)
     JPA-->>UseCase: Proposal relationship domains
     UseCase-->>Service: Proposal relationship domains
     Service-->>REST: Proposal relationship domains
@@ -34,6 +39,8 @@ sequenceDiagram
     UseCase->>JPA: findAllByUbicacion(ubicacion)
     JPA->>DB: SELECT proposal offers by location
     DB-->>JPA: Proposal offer entities
+    JPA->>OwnerPorts: enrich propuestaRel por propuesta
+    OwnerPorts-->>JPA: PropuestaGuarani local con tipo y responsables
     JPA-->>UseCase: Proposal offer domains
     UseCase-->>Service: Proposal offer domains
     Service-->>REST: Proposal offer domains
@@ -43,8 +50,12 @@ sequenceDiagram
     REST->>Service: getByUbicacionPropuestaTipo204(ubicacion)
     Service->>UseCase: getByUbicacionAndPropuestaTipo(ubicacion, 204)
     UseCase->>JPA: findAllByUbicacionAndPropuestaTipo(ubicacion, 204)
-    JPA->>DB: SELECT proposal offers by location and type
+    JPA->>OwnerPorts: getByPropuestaTipo(204) -> ids de propuesta
+    OwnerPorts-->>JPA: ids de propuesta del tipo
+    JPA->>DB: SELECT proposal offers by location and propuesta in (...)
     DB-->>JPA: Proposal offer entities
+    JPA->>OwnerPorts: enrich propuestaRel por propuesta
+    OwnerPorts-->>JPA: PropuestaGuarani local
     JPA-->>UseCase: Proposal offer domains
     UseCase-->>Service: Proposal offer domains
     Service-->>REST: Proposal offer domains

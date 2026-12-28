@@ -1,27 +1,11 @@
 package um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.mapper;
 
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.domain.model.PropuestaGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.entity.PropuestaGuaraniEntity;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaResponsableAcademica.infrastructure.persistence.mapper.PropuestaResponsableAcademicaGuaraniMapper;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaTipo.infrastructure.persistence.mapper.PropuestaTipoGuaraniMapper;
-
-import java.util.List;
-import java.util.Objects;
 
 @Component
 public class PropuestaGuaraniMapper {
-
-    private final PropuestaTipoGuaraniMapper propuestaTipoMapper;
-    private final PropuestaResponsableAcademicaGuaraniMapper responsablesAcademicasMapper;
-
-    public PropuestaGuaraniMapper(
-            PropuestaTipoGuaraniMapper propuestaTipoMapper,
-            @Lazy PropuestaResponsableAcademicaGuaraniMapper responsablesAcademicasMapper) {
-        this.propuestaTipoMapper = propuestaTipoMapper;
-        this.responsablesAcademicasMapper = responsablesAcademicasMapper;
-    }
 
     public PropuestaGuaraniEntity toEntity(PropuestaGuarani domain) {
         if (domain == null) return null;
@@ -31,7 +15,6 @@ public class PropuestaGuaraniMapper {
                 .nombreAbreviado(domain.getNombreAbreviado())
                 .codigo(domain.getCodigo())
                 .propuestaTipo(domain.getPropuestaTipo())
-                .propuestaTipoRel(propuestaTipoMapper.toEntity(domain.getPropuestaTipoRel()))
                 .publica(domain.getPublica())
                 .documentoAlta(domain.getDocumentoAlta())
                 .fechaAlta(domain.getFechaAlta())
@@ -53,7 +36,6 @@ public class PropuestaGuaraniMapper {
                 .nombreAbreviado(entity.getNombreAbreviado())
                 .codigo(entity.getCodigo())
                 .propuestaTipo(entity.getPropuestaTipo())
-                .propuestaTipoRel(propuestaTipoMapper.toDomain(entity.getPropuestaTipoRel()))
                 .publica(entity.getPublica())
                 .documentoAlta(entity.getDocumentoAlta())
                 .fechaAlta(entity.getFechaAlta())
@@ -64,12 +46,6 @@ public class PropuestaGuaraniMapper {
                 .aTermino(entity.getATermino())
                 .entidad(entity.getEntidad())
                 .estado(entity.getEstado())
-                .responsablesAcademicas(entity.getResponsablesAcademicas() == null
-                        ? List.of()
-                        : entity.getResponsablesAcademicas().stream()
-                        .map(responsablesAcademicasMapper::toDomainWithoutPropuesta)
-                        .filter(Objects::nonNull)
-                        .toList())
                 .build();
     }
 }

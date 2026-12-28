@@ -6,18 +6,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoGuarani;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPersona;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPropuesta;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.AlumnoPropuestaResponsableAcademica;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.CreatePersonalesResult;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.model.PersonaCore;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.GetAlumnosByNroDocumentoUseCase;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.AlumnoPropuestaGateway;
 import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.out.CreatePersonalesPort;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.CreatePersonalesResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.client.dto.PersonaCoreResponse;
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.persona.domain.model.PersonaGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.application.service.PropuestaGuaraniService;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.domain.model.PropuestaGuarani;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.web.dto.PropuestaGuaraniResponse;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.web.mapper.PropuestaGuaraniDtoMapper;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaResponsableAcademica.infrastructure.web.dto.PropuestaResponsableAcademicaGuaraniResponse;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,10 +37,7 @@ class CreatePersonalesByNroDocumentoUseCaseImplTest {
     private CreatePersonalesPort createPersonalesPort;
 
     @Mock
-    private PropuestaGuaraniService propuestaGuaraniService;
-
-    @Mock
-    private PropuestaGuaraniDtoMapper propuestaGuaraniDtoMapper;
+    private AlumnoPropuestaGateway alumnoPropuestaGateway;
 
     @InjectMocks
     private CreatePersonalesByNroDocumentoUseCaseImpl useCase;
@@ -53,15 +49,14 @@ class CreatePersonalesByNroDocumentoUseCaseImplTest {
         when(getAlumnosByNroDocumentoUseCase.getByNroDocumento(DOCUMENTO)).thenReturn(List.of(ok, fallado));
         when(createPersonalesPort.createPersonales(ok)).thenReturn(creado());
         when(createPersonalesPort.createPersonales(fallado)).thenReturn(noCreado());
-        when(propuestaGuaraniService.getByPropuestaId(PROPUESTA)).thenReturn(PropuestaGuarani.builder().propuesta(PROPUESTA).build());
-        when(propuestaGuaraniDtoMapper.toResponse(any(PropuestaGuarani.class))).thenReturn(propuestaConResponsable());
+        when(alumnoPropuestaGateway.findByPropuestaId(PROPUESTA)).thenReturn(Optional.of(propuestaConResponsable()));
 
-        List<CreatePersonalesResponse> responses = useCase.createPersonalesByNroDocumento(DOCUMENTO);
+        List<CreatePersonalesResult> responses = useCase.createPersonalesByNroDocumento(DOCUMENTO);
 
         assertThat(responses).hasSize(2);
         assertThat(responses.get(0).getPropuestaGuarani()).isNotNull();
         assertThat(responses.get(1).getPropuestaGuarani()).isNull();
-        verify(propuestaGuaraniService, times(1)).getByPropuestaId(PROPUESTA);
+        verify(alumnoPropuestaGateway, times(1)).findByPropuestaId(PROPUESTA);
     }
 
     @Test
@@ -86,18 +81,16 @@ class CreatePersonalesByNroDocumentoUseCaseImplTest {
         respuesta.getPersona().setNumeroPosfijo("");
         when(getAlumnosByNroDocumentoUseCase.getByNroDocumento(DOCUMENTO)).thenReturn(List.of(alumno));
         when(createPersonalesPort.createPersonales(alumno)).thenReturn(respuesta);
-        when(propuestaGuaraniService.getByPropuestaId(PROPUESTA)).thenReturn(PropuestaGuarani.builder().propuesta(PROPUESTA).build());
-        when(propuestaGuaraniDtoMapper.toResponse(any(PropuestaGuarani.class))).thenReturn(propuestaConResponsable());
+        when(alumnoPropuestaGateway.findByPropuestaId(PROPUESTA)).thenReturn(Optional.of(propuestaConResponsable()));
 
-        List<CreatePersonalesResponse> responses = useCase.createPersonalesByNroDocumento(DOCUMENTO);
+        List<CreatePersonalesResult> responses = useCase.createPersonalesByNroDocumento(DOCUMENTO);
 
         assertThat(responses.get(0).getPersona().getNumeroPrefijo()).isEqualTo("AA");
         assertThat(responses.get(0).getPersona().getUniqueId()).isEqualTo(99L);
     }
 
     private void verifyNoInteractionsDePropuesta() {
-        verify(propuestaGuaraniService, times(0)).getByPropuestaId(any());
-        verify(propuestaGuaraniDtoMapper, times(0)).toResponse(any());
+        verify(alumnoPropuestaGateway, times(0)).findByPropuestaId(any());
     }
 
     private AlumnoGuarani alumno(int id) {
@@ -105,15 +98,15 @@ class CreatePersonalesByNroDocumentoUseCaseImplTest {
                 .alumno(id)
                 .persona(4500 + id)
                 .propuesta(PROPUESTA)
-                .personaRel(PersonaGuarani.builder().persona(4500 + id).numeroPrefijo("AA").numeroPosfijo("").build())
+                .personaRel(AlumnoPersona.builder().persona(4500 + id).numeroPrefijo("AA").numeroPosfijo("").build())
                 .build();
     }
 
-    private CreatePersonalesResponse creado() {
-        return CreatePersonalesResponse.builder()
+    private CreatePersonalesResult creado() {
+        return CreatePersonalesResult.builder()
                 .result(true)
                 .alumnoGuarani(alumno(1))
-                .persona(PersonaCoreResponse.builder()
+                .persona(PersonaCore.builder()
                         .uniqueId(99L)
                         .documentoId(1)
                         .numeroPrefijo("AA")
@@ -123,14 +116,15 @@ class CreatePersonalesByNroDocumentoUseCaseImplTest {
                 .build();
     }
 
-    private CreatePersonalesResponse noCreado() {
-        return CreatePersonalesResponse.builder().result(false).alumnoGuarani(alumno(2)).build();
+    private CreatePersonalesResult noCreado() {
+        return CreatePersonalesResult.builder().result(false).alumnoGuarani(alumno(2)).build();
     }
 
-    private PropuestaGuaraniResponse propuestaConResponsable() {
-        return PropuestaGuaraniResponse.builder()
+    private AlumnoPropuesta propuestaConResponsable() {
+        return AlumnoPropuesta.builder()
                 .propuesta(PROPUESTA)
-                .responsablesAcademicas(List.of(PropuestaResponsableAcademicaGuaraniResponse.builder().propuesta(PROPUESTA).responsableAcademica(5).build()))
+                .responsablesAcademicas(List.of(AlumnoPropuestaResponsableAcademica.builder()
+                        .propuesta(PROPUESTA).responsableAcademica(5).build()))
                 .build();
     }
 }

@@ -1,6 +1,5 @@
 package um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence;
 
-import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.infrastructure.persistence.entity.AlumnoGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.ComisionGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.ElementoGuaraniEntity;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.entity.ElementoPlanGuaraniEntity;
@@ -32,9 +31,8 @@ public final class CursadaEntityFixtures {
         var actividad = ElementoGuaraniEntity.builder().elemento(elemento).codigo(codigo).nombre("Actividad " + codigo).build();
         var comision = ComisionGuaraniEntity.builder().comision(7000 + id).elemento(elemento).periodoLectivo(periodoLectivo)
                 .elementoRel(actividad).periodoLectivoRel(lectivo).build();
-        var alumno = AlumnoGuaraniEntity.builder().alumno(100 + id).propuesta(propuesta).anioCursada(anioCursada).build();
-        return InscripcionCursadaGuaraniEntity.builder().inscripcion(id).comision(comision.getComision()).alumno(alumno.getAlumno())
-                .planVersion(planVersion).estado("A").comisionRel(comision).alumnoRel(alumno)
+        return InscripcionCursadaGuaraniEntity.builder().inscripcion(id).comision(comision.getComision()).alumno(100 + id)
+                .planVersion(planVersion).estado("A").comisionRel(comision)
                 .fechaInscripcion(OffsetDateTime.parse("2026-02-10T10:15:30-03:00")).build();
     }
 

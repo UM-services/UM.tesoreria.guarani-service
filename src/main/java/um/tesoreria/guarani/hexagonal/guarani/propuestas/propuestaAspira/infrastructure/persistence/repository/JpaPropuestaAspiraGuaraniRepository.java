@@ -16,4 +16,6 @@ public interface JpaPropuestaAspiraGuaraniRepository extends JpaRepository<Propu
 
     List<PropuestaAspiraGuaraniEntity> findAllByAnioAcademicoAndPropuestaIn(
             BigDecimal anioAcademico, Collection<Integer> propuestas);
+
+    List<PropuestaAspiraGuaraniEntity> findAllByPropuestaIn(Collection<Integer> propuestas);
 }

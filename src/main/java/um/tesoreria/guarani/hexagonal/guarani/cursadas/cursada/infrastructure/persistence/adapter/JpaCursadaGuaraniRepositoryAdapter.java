@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import um.tesoreria.guarani.hexagonal.guarani.alumnos.alumno.domain.ports.in.FindAlumnoGuaraniUseCase;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.CursadaGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.model.PlanMateriaGuarani;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.domain.ports.out.CursadaGuaraniRepository;
@@ -16,14 +17,14 @@ import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.pe
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.repository.JpaInscripcionCursadaGuaraniRepository;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.repository.JpaPeriodoGenericoGuaraniRepository;
 import um.tesoreria.guarani.hexagonal.guarani.cursadas.cursada.infrastructure.persistence.repository.JpaPeriodoGuaraniRepository;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.entity.PropuestaGuaraniEntity;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.infrastructure.persistence.repository.JpaPropuestaGuaraniRepository;
-import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuestaResponsableAcademica.infrastructure.persistence.entity.PropuestaResponsableAcademicaGuaraniEntity;
+import um.tesoreria.guarani.hexagonal.guarani.propuestas.propuesta.domain.ports.in.FindPropuestaGuaraniUseCase;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,12 +41,16 @@ public class JpaCursadaGuaraniRepositoryAdapter implements CursadaGuaraniReposit
 
     private final JpaInscripcionCursadaGuaraniRepository jpaInscripcionRepository;
     private final JpaElementoPlanGuaraniRepository jpaElementoPlanRepository;
-    private final JpaPropuestaGuaraniRepository jpaPropuestaRepository;
     private final JpaPeriodoGenericoGuaraniRepository jpaPeriodoGenericoRepository;
     private final JpaPeriodoGuaraniRepository jpaPeriodoGuaraniRepository;
     private final CursadaGuaraniMapper mapper;
+    private final FindAlumnoGuaraniUseCase findAlumnoGuaraniUseCase;
+    private final FindPropuestaGuaraniUseCase findPropuestaGuaraniUseCase;
 
     private record ParPlan(Integer planVersion, Integer elemento) {
+    }
+
+    private record PropuestaDatos(String nombre, Integer responsableAcademica) {
     }
 
     @Override
@@ -58,19 +63,22 @@ public class JpaCursadaGuaraniRepositoryAdapter implements CursadaGuaraniReposit
             return List.of();
         }
         Map<ParPlan, List<ElementoPlanGuaraniEntity>> planes = planesPorPar(inscripciones);
-        Map<Integer, PropuestaGuaraniEntity> propuestas = propuestasPorId(inscripciones);
+        Map<Integer, PropuestaDatos> propuestas = new HashMap<>();
         Map<Integer, String> nombresPeriodo = nombresPeriodo(planes);
-        Map<Integer, Integer> responsables = new HashMap<>();
         return inscripciones.stream()
                 .map(inscripcion -> {
-                    Integer propuestaId = inscripcion.getAlumnoRel().getPropuesta();
+                    var alumno = findAlumnoGuaraniUseCase.findByAlumnoId(inscripcion.getAlumno()).orElse(null);
+                    Integer propuestaId = alumno == null ? null : alumno.getPropuesta();
+                    var datos = propuestas.computeIfAbsent(propuestaId, this::propuestaDatos);
                     var par = new ParPlan(inscripcion.getPlanVersion(), inscripcion.getComisionRel().getElemento());
                     return mapper.toDomain(
                             inscripcion,
                             planes.getOrDefault(par, List.of()),
-                            propuestas.get(propuestaId),
-                            responsables.computeIfAbsent(propuestaId, id -> responsableDe(propuestas.get(id))),
-                            nombresPeriodo);
+                            propuestaId,
+                            datos.nombre(),
+                            datos.responsableAcademica(),
+                            nombresPeriodo,
+                            alumno == null ? null : alumno.getAnioCursada());
                 })
                 .toList();
     }
@@ -104,14 +112,6 @@ public class JpaCursadaGuaraniRepositoryAdapter implements CursadaGuaraniReposit
                 .collect(Collectors.toMap(PeriodoGenericoGuaraniEntity::getPeriodoGenerico, PeriodoGenericoGuaraniEntity::getNombre));
     }
 
-    private Map<Integer, PropuestaGuaraniEntity> propuestasPorId(List<InscripcionCursadaGuaraniEntity> inscripciones) {
-        Set<Integer> ids = inscripciones.stream()
-                .map(inscripcion -> inscripcion.getAlumnoRel().getPropuesta())
-                .collect(Collectors.toSet());
-        return jpaPropuestaRepository.findAllById(ids).stream()
-                .collect(Collectors.toMap(PropuestaGuaraniEntity::getPropuesta, propuesta -> propuesta));
-    }
-
     @Override
     @Transactional(readOnly = true)
     public List<PlanMateriaGuarani> findPlanMateriasByPlanVersion(Integer planVersion) {
@@ -119,7 +119,7 @@ public class JpaCursadaGuaraniRepositoryAdapter implements CursadaGuaraniReposit
             return List.of();
         }
         // Una materia puede tener más de una fila por revisiones: se conserva la de mayor elementoPlan.
-        Map<Integer, ElementoPlanGuaraniEntity> unicas = new java.util.LinkedHashMap<>();
+        Map<Integer, ElementoPlanGuaraniEntity> unicas = new LinkedHashMap<>();
         for (ElementoPlanGuaraniEntity plan : jpaElementoPlanRepository.findAllByPlanVersion(planVersion)) {
             if (plan.getElementoRevisionRel() == null || plan.getElementoRevisionRel().getElemento() == null) {
                 continue;
@@ -153,17 +153,27 @@ public class JpaCursadaGuaraniRepositoryAdapter implements CursadaGuaraniReposit
     }
 
     // Sin responsables: null. Con varias: la de menor id, y se avisa (sin datos personales).
-    private Integer responsableDe(PropuestaGuaraniEntity propuesta) {
-        if (propuesta == null || propuesta.getResponsablesAcademicas() == null) {
-            return null;
+    private PropuestaDatos propuestaDatos(Integer propuestaId) {
+        if (propuestaId == null) {
+            return new PropuestaDatos(null, null);
         }
-        var ids = propuesta.getResponsablesAcademicas().stream()
-                .map(PropuestaResponsableAcademicaGuaraniEntity::getResponsableAcademica)
-                .sorted(Comparator.naturalOrder())
-                .toList();
+        var propuestaOptional = findPropuestaGuaraniUseCase.findByPropuestaId(propuestaId);
+        if (propuestaOptional.isEmpty()) {
+            return new PropuestaDatos(null, null);
+        }
+        var propuesta = propuestaOptional.get();
+        List<Integer> ids = new ArrayList<>();
+        if (propuesta.getResponsablesAcademicas() != null) {
+            for (var row : propuesta.getResponsablesAcademicas()) {
+                if (row.getResponsableAcademica() != null) {
+                    ids.add(row.getResponsableAcademica());
+                }
+            }
+        }
+        ids.sort(Comparator.naturalOrder());
         if (ids.size() > 1) {
-            log.warn("Propuesta {} con {} responsables académicas: se usa la de menor id", propuesta.getPropuesta(), ids.size());
+            log.warn("Propuesta {} con {} responsables académicas: se usa la de menor id", propuestaId, ids.size());
         }
-        return ids.isEmpty() ? null : ids.get(0);
+        return new PropuestaDatos(propuesta.getNombre(), ids.isEmpty() ? null : ids.get(0));
     }
 }

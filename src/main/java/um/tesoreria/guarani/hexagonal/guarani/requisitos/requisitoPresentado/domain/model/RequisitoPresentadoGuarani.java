@@ -1,7 +1,6 @@
 package um.tesoreria.guarani.hexagonal.guarani.requisitos.requisitoPresentado.domain.model;
 
 import lombok.*;
-import um.tesoreria.guarani.hexagonal.guarani.requisitos.requisito.domain.model.RequisitoGuarani;
 
 import java.time.LocalDate;
 
@@ -19,5 +18,5 @@ public class RequisitoPresentadoGuarani {
     private LocalDate fechaAlta;
     private Integer requisitoDigital;
     private String observaciones;
-    private RequisitoGuarani requisitoRel;
+    private RequisitoPresentadoRequisito requisitoRel;
 }

@@ -29,4 +29,11 @@ public class JpaPersonaContactoGuaraniRepositoryAdapter implements PersonaContac
                 .map(mapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<PersonaContactoGuarani> findAllByPersona(Integer persona) {
+        return jpaPersonaContactoGuaraniRepository.findAllByPersona(persona).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
 }
