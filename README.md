@@ -3,7 +3,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen)](https://spring.io/projects/spring-boot)
 [![Java](https://img.shields.io/badge/Java-25-orange)](https://openjdk.org/projects/jdk/25/)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-7.1.0-blue)](pom.xml)
+[![Version](https://img.shields.io/badge/version-8.0.0-blue)](pom.xml)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
 [![SpringDoc OpenAPI](https://img.shields.io/badge/SpringDoc-3.3.0-85EA2D?logo=swagger&logoColor=black)](https://springdoc.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -15,7 +15,7 @@
 [![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?logo=springsecurity&logoColor=white)](https://spring.io/projects/spring-security)
 [![Caffeine](https://img.shields.io/badge/Caffeine-blue)](https://github.com/ben-manes/caffeine)
 
-Microservicio de tesorería integrado con el sistema Guarani (v7.1.0). Proporciona APIs REST para la gestión de alumnos, personas, contactos de personas, documentos de personas, propuestas, ofertas de propuestas, tipos de propuestas, propuestas aspiras, responsables académicas, cursadas por alumno y año académico, matriculados por facultad, sede y ciclo lectivo, insumo de arancel de grado, ubicaciones y tipos de ubicación, requisitos, requisitos presentados, tipos de requisitos y morosidad de alumnos (moroso/morosoExt), con persistencia JPA/PostgreSQL, registro en Consul, comunicación Feign con otros microservicios, seguridad JWT con permisos efectivos de core, creación de personales y preuniversitarios por documento, auditoría de requests y cambios, y documentación OpenAPI.
+Microservicio de tesorería integrado con el sistema Guarani (v8.0.0). Proporciona APIs REST para la gestión de alumnos, personas, contactos de personas, documentos de personas, propuestas, ofertas de propuestas, tipos de propuestas, propuestas aspiras, responsables académicas, cursadas por alumno y año académico, matriculados por facultad, sede y ciclo lectivo, insumo de arancel de grado, ubicaciones y tipos de ubicación, requisitos, requisitos presentados, tipos de requisitos y morosidad de alumnos (moroso/morosoExt), con persistencia JPA/PostgreSQL, registro en Consul, comunicación Feign con otros microservicios, seguridad JWT con validación de audiencia, permisos efectivos de core y JWT de servicio para llamadas internas, creación de personales y preuniversitarios por documento, auditoría de requests y cambios, y documentación OpenAPI.
 
 ## Arquitectura
 
@@ -32,14 +32,14 @@ C4Context
     System_Ext(consul, "HashiCorp Consul", "Service discovery y registro")
     System_Ext(feign_clients, "Servicios Internos", "Otros microservicios (Feign clients)")
     System_Ext(postgresql, "PostgreSQL", "Base de datos relacional (esquema negocio)")
-    System_Ext(core, "Tesoreria Core Service", "JWKS, permisos, catálogos, personales y preuniversitarios")
+    System_Ext(core, "Tesoreria Core Service", "JWKS, auth/service-token, permisos, catálogos, personales y preuniversitarios")
     System_Ext(audit, "Servicio de Auditoría", "Almacenamiento de eventos de auditoría")
 
     Rel(user, guarani, "Consulta endpoints REST", "HTTP/JSON")
     Rel(guarani, consul, "Registro y descubrimiento", "HTTP/8500")
-    Rel(guarani, feign_clients, "Comunicación interna", "HTTP/OpenFeign")
+    Rel(guarani, feign_clients, "Comunicación interna con JWT", "HTTP/OpenFeign")
     Rel(guarani, postgresql, "Persistencia JPA por slice dueño", "JDBC/5432")
-    Rel(guarani, core, "JWKS, permisos, catálogos, personales y preuniversitarios", "HTTP/Feign")
+    Rel(guarani, core, "JWKS, auth/service-token, permisos, catálogos, personales y preuniversitarios", "HTTP/Feign")
     Rel(guarani, audit, "Envío de eventos de auditoría", "HTTP/JSON")
 ```
 
@@ -53,7 +53,8 @@ C4Container
 
     System_Boundary(guarani, "Tesoreria Guarani Service") {
         Container(api, "API REST", "Spring Boot, Tomcat", "Expone endpoints REST (puerto configurable, por defecto 8080)")
-        Container(security, "Seguridad", "Spring Security + OAuth2 Resource Server", "Valida JWT contra el JWKS de core, permisos efectivos y token interno")
+        Container(security, "Seguridad", "Spring Security + OAuth2 Resource Server", "Valida firma, issuer y audiencia del JWT contra el JWKS de core, permisos efectivos y roles/authorities")
+        Container(token, "JWT de servicio", "ServiceTokenClient (client credentials)", "Obtiene y cachea JWT de corta duración de core para llamadas sin usuario")
         Container(controller, "Controllers", "Spring MVC", "Maneja solicitudes HTTP y mapea DTOs web")
         Container(service, "Services", "Java", "Fachada de aplicación sobre casos de uso")
         Container(hexagonal, "Hexagonal Modules", "Java", "Slices alumnos, academicas, cursadas, matriculados, arancel, propuestas, requisitos y morosidad; puertos in/out y read models locales")
@@ -62,7 +63,7 @@ C4Container
         Container(cache, "Cache Layer", "Caffeine", "Caché en memoria")
         Container(scheduler, "Scheduler", "Spring @Scheduled", "Procesamiento programado de preuniversitarios (deshabilitado)")
         Container(audit, "Auditoría", "Spring Filter + Hibernate Listeners", "Captura requests y cambios de entidades; cola en memoria y envío por lote")
-        Container(openapi, "API Docs", "SpringDoc OpenAPI", "Documentación Swagger UI")
+        Container(openapi, "API Docs", "SpringDoc OpenAPI", "Documentación Swagger UI (deshabilitada por defecto)")
     }
 
     System_Ext(consul, "Consul", "Service discovery :8500")
@@ -72,23 +73,25 @@ C4Container
     System_Ext(audit_svc, "Servicio de Auditoría", "Almacenamiento de eventos :8211")
 
     Rel(user, api, "HTTP", "REST/JSON")
-    Rel(api, security, "Autentica y autoriza", "JWT / X-Internal-Token")
+    Rel(api, security, "Autentica y autoriza", "JWT de usuario")
     Rel(api, controller, "Enrutamiento")
     Rel(api, audit, "Filtra cada request")
     Rel(controller, service, "Llamadas")
     Rel(controller, hexagonal, "Delega a casos de uso")
     Rel(service, hexagonal, "Orquesta casos de uso")
-    Rel(security, core, "JWKS y permisos", "HTTP/REST")
+    Rel(security, token, "Obtiene JWT de servicio para llamadas sin usuario")
+    Rel(security, core, "JWKS, permisos y /auth/service-token", "HTTP/REST")
+    Rel(token, core, "POST /auth/service-token", "HTTP/REST")
     Rel(security, internal_svc, "Permisos, catálogos y JWKS en core", "HTTP/REST")
     Rel(hexagonal, jpa, "Persistencia del slice dueño")
     Rel(hexagonal, client, "Puertos outbound")
     Rel(service, client, "Invocación")
     Rel(service, cache, "Cache consultas")
     Rel(jpa, audit, "Eventos de cambio en afterCommit")
-    Rel(client, core, "Personales, preuniversitarios y catálogos", "HTTP/Feign")
-    Rel(client, internal_svc, "HTTP/Feign")
+    Rel(client, core, "Personales, preuniversitarios y catálogos", "HTTP/Feign + JWT")
+    Rel(client, internal_svc, "HTTP/Feign + JWT de usuario o de servicio")
     Rel(jpa, postgresql, "JDBC", "5432")
-    Rel(audit, audit_svc, "POST /api/tesoreria/auditoria/evento/lote", "HTTP/JSON")
+    Rel(audit, audit_svc, "POST /api/tesoreria/auditoria/evento/lote (X-API-Key + X-Audit-Service)", "HTTP/JSON")
 ```
 
 ### Diagrama de Secuencia — Endpoints Hexagonales
@@ -375,7 +378,7 @@ sequenceDiagram
     end
     Filter->>Queue: evento REQUEST (ACCESS o INSERT/UPDATE/DELETE)
     Queue-->>Sender: drain(batch-size) cada sender-delay-ms
-    Sender->>Audit: POST /api/tesoreria/auditoria/evento/lote (X-API-Key)
+    Sender->>Audit: POST /api/tesoreria/auditoria/evento/lote (X-API-Key, X-Audit-Service: tesoreria-guarani)
     Audit-->>Sender: 200 OK con eventos rechazados
     opt Error de transporte o 5xx
         Sender->>Queue: reencola hasta max-attempts
@@ -447,12 +450,22 @@ classDiagram
     class SecurityConfig {
         << Configuration >>
         +securityFilterChain(http) SecurityFilterChain
-        +jwtDecoder(jwkSetUri, issuer) JwtDecoder
+        +jwtDecoder(jwkSetUri, issuer, audiences) JwtDecoder
     }
 
-    class InternalTokenFilter {
-        << Filter >>
-        +doFilterInternal(request, response, chain) void
+    class AudienceValidator {
+        << OAuth2TokenValidator >>
+        +validate(token) OAuth2TokenValidatorResult
+    }
+
+    class ServiceTokenClient {
+        << Component >>
+        +tokenFor(targetServiceName) String
+    }
+
+    class GuaraniFeignAuthorizationConfig {
+        << Configuration >>
+        +authorizationForwardingRequestInterceptor(serviceTokenClient) RequestInterceptor
     }
 
     class PermisoEvaluator {
@@ -874,8 +887,10 @@ classDiagram
     }
 
     GuaraniApplication --> GuaraniConfiguration : uses
-    SecurityConfig --> InternalTokenFilter : registra
+    SecurityConfig --> AudienceValidator : valida audiencia
     SecurityConfig --> PermisoEvaluator : habilita method security
+    GuaraniFeignAuthorizationConfig --> ServiceTokenClient : obtiene JWT de servicio
+    CoreCatalogsClient --> ServiceTokenClient : obtiene JWT de servicio
     PermisoEvaluator --> PermisosCacheService : consulta
     GuaraniScopeService --> PermisosCacheService : consulta
     GuaraniScopeService --> CoreCatalogsClient : mapea sedes
@@ -1036,12 +1051,13 @@ src/
 │   │   │   ├── GuaraniConfiguration.java
 │   │   │   └── security/
 │   │   │       ├── CoreCatalogsClient.java
+│   │   │       ├── GuaraniFeignAuthorizationConfig.java
 │   │   │       ├── GuaraniScopeService.java
-│   │   │       ├── InternalTokenFilter.java
 │   │   │       ├── PermisoEfectivoResponse.java
 │   │   │       ├── PermisoEvaluator.java
 │   │   │       ├── PermisosCacheService.java
-│   │   │       └── SecurityConfig.java
+│   │   │       ├── SecurityConfig.java
+│   │   │       └── ServiceTokenClient.java
 │   │   ├── audit/
 │   │   │   ├── AuditConfiguration.java
 │   │   │   ├── AuditContext.java
@@ -1186,7 +1202,7 @@ src/
 - **Maven 3.x** (o usar el wrapper `./mvnw`)
 - **PostgreSQL** (base de datos, esquema `negocio`)
 - **Consul** (para service discovery)
-- **Tesoreria Core Service** (JWKS, permisos efectivos y catálogos de sedes; además del procesamiento y la creación de personales/preuniversitarios)
+- **Tesoreria Core Service** (JWKS, emisión de JWT de servicio vía `/auth/service-token`, permisos efectivos y catálogos de sedes; además del procesamiento y la creación de personales/preuniversitarios)
 - **Servicio de Auditoría** (para el envío de eventos cuando `TESORERIA_AUDIT_MODE=SEND`; opcional en `OFF`/`LOG`)
 - **Docker** (opcional, para contenedor)
 
@@ -1221,15 +1237,17 @@ Las propiedades se definen en `bootstrap.yml` y pueden sobrescribirse por variab
 | Variable | Por Defecto | Descripción |
 |---|---|---|
 | `APP_PORT` | `8080` | Puerto del servidor |
-| `APP_LOGGING` | `debug` | Nivel de log |
-| `APP_SERVER` | `server` | Host de PostgreSQL |
-| `APP_DATABASE` | `database` | Nombre de la base de datos |
-| `APP_USERNAME` | `username` | Usuario de PostgreSQL |
-| `APP_PASSWORD` | `password` | Contraseña de PostgreSQL |
+| `APP_LOGGING` | `info` | Nivel de log |
+| `APP_SERVER` | *(vacío)* | Host de PostgreSQL |
+| `APP_DATABASE` | *(vacío)* | Nombre de la base de datos |
+| `APP_USERNAME` | *(vacío)* | Usuario de PostgreSQL |
+| `APP_PASSWORD` | *(vacío)* | Contraseña de PostgreSQL |
 | `APP_TESTING` | `false` | Desactiva el scheduler programado para entornos de prueba |
 | `APP_JWT_JWK_SET_URI` | `http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks` | JWKS de core con el que se validan los JWT |
-| `APP_INTERNAL_TOKEN` | `dev-internal-token` | Token de servicio que core envía en `X-Internal-Token` |
-| `APP_CORE_BASE_URL` | `http://tesoreria-core-service:8092/api/tesoreria/core` | Base URL de core para permisos efectivos y catálogos de sedes |
+| `APP_SERVICE_CLIENT_ID` | *(vacío)* | Client ID para obtener JWT de servicio de core (`client credentials`) |
+| `APP_SERVICE_CLIENT_SECRET` | *(vacío)* | Client Secret para obtener JWT de servicio de core (`client credentials`) |
+| `APP_SWAGGER_ENABLED` | `false` | Habilita SpringDoc OpenAPI, Swagger UI y `/v3/api-docs` |
+| `APP_CORE_BASE_URL` | `http://tesoreria-core-service:8092/api/tesoreria/core` | Base URL de core para permisos efectivos, catálogos de sedes y `/auth/service-token` |
 
 El servicio se registra en Consul con:
 - **Nombre:** `tesoreria-guarani-service`
@@ -1239,12 +1257,12 @@ El servicio se registra en Consul con:
 
 ### Seguridad
 
-El módulo Guaraní es un resource server OAuth2: valida el JWT RS256 contra el JWKS de core (`APP_JWT_JWK_SET_URI`) y exige identidad en todos los endpoints bajo `/api/tesoreria/guarani/**`. Ningún endpoint de la API queda público; sólo `/actuator/health`.
+El módulo Guaraní es un resource server OAuth2: valida firma, issuer (`app.security.issuer`, por defecto `tesoreria-core`) y audiencia (`app.security.audiences`, por defecto `tesoreria,tesoreria-guarani-service`) del JWT RS256 contra el JWKS de core (`APP_JWT_JWK_SET_URI`), y exige identidad en todos los endpoints bajo `/api/tesoreria/guarani/**`. Ningún endpoint de la API queda público; sólo `/actuator/health`.
 
-- **JWT de usuario:** el `sub` debe ser el `userId` numérico; los roles llegan en el claim `roles` (se convierten a `ROLE_*`). El claim `login` se usa para la auditoría y los claims `responsableAcademicaId` y `geograficaId` para el alcance por facultad y sede.
+- **JWT de usuario:** el `sub` debe ser el `userId` numérico; los roles del claim `roles` se convierten a `ROLE_*` y el claim `authorities` se agrega tal cual como autoridad (por ejemplo `guarani.cursadas.servicio`). El claim `login` se usa para la auditoría y los claims `responsableAcademicaId` y `geograficaId` para el alcance por facultad y sede.
 - **Permisos:** se resuelven con `GET /permisoEfectivo/usuario/{userId}` de core, se cachean 2 minutos y se evalúan con `@PreAuthorize` a través de `@permisoEvaluator`. Si core no responde, se deniega (fail-closed). Claves usadas: `guarani.catalogos.consultar`, `guarani.datos_personales.consultar`, `guarani.pendientes.consultar`, `guarani.pendientes.crear`, `guarani.beneficios.consultar`, `guarani.cursadas.consultar`, `guarani.matriculados.consultar`, `guarani.morosidad.consultar` y `guarani.morosidad.administrar`. La administración de claves, roles y overrides vive en `tesoreria-core-service`.
 - **Alcance:** `GuaraniScopeService` valida que la facultad solicitada coincida con el claim `responsableAcademicaId` y que la sede pertenezca al `geograficaId` del usuario (mapeo Guaraní ↔ Tesium en core). El permiso `guarani.alcance.global` desactiva el acotamiento.
-- **Llamado interno core → Guaraní:** `cursada` y `arancel` aceptan el header `X-Internal-Token` con el valor de `APP_INTERNAL_TOKEN`; se autentica como servicio con la autoridad `guarani.cursadas.servicio`. No reemplaza al JWT de usuario: si hay Bearer válido, ese tiene prioridad.
+- **Llamadas de servicio:** se eliminó `InternalTokenFilter` junto con el header `X-Internal-Token` y la variable `APP_INTERNAL_TOKEN`. El llamado interno core → Guaraní y las llamadas entre servicios se autentican con un JWT Bearer válido de core. Cuando no hay un JWT de usuario en el request, `ServiceTokenClient` obtiene y cachea un JWT de servicio de corta duración en `POST /auth/service-token` con `APP_SERVICE_CLIENT_ID` y `APP_SERVICE_CLIENT_SECRET`, usando la audiencia del servicio destino (`tesoreria-core-service`, `tesoreria-sender-service`, `tesoreria-facturador-service`, `tesoreria-mercadopago-service`, `tesoreria-aura-service`, `tesoreria-umhub-service`, `tesoreria-report-service`, `tesoreria-compras-service`, `tesoreria-auditoria-service`, `tesoreria-guarani-service`); los destinos externos no reciben token. `GuaraniFeignAuthorizationConfig` reenvía el header `Authorization` del request entrante en las llamadas Feign o adjunta el JWT de servicio, y `CoreCatalogsClient` hace lo mismo para las consultas a core.
 
 ### Auditoría
 
@@ -1269,18 +1287,18 @@ La auditoría se envía al servicio de auditoría configurado en `TESORERIA_AUDI
 
 - **Qué se audita:** requests bajo los prefijos incluidos — `GET` con `access-events` activo y métodos mutantes con `request-events` activo — y escrituras de entidades. Se excluyen `/actuator`, `/error`, `/swagger-ui` y `/v3/api-docs`.
 - **Identidad:** el actor se toma del `sub` numérico y del claim `login` del JWT; si no hay JWT válido se usan `X-User-Id` (o el legacy `X-Usuario-Id`) y `X-Usuario-Login`, y sin esos headers el evento queda como `ANONYMOUS` con `actor_trust=CLIENT`. La correlación usa `X-Request-Id` (se genera si falta) y la IP sale de `X-Forwarded-For` o del socket.
-- **Entrega:** `POST {url}/api/tesoreria/auditoria/evento/lote` con `X-API-Key`. Los errores de transporte y los `5xx` se reintentan hasta `max-attempts`; los lotes con `400`/`401`/`403`/`422` se descartan y se loguean. Si `url` o `api-key` están vacíos no se envía nada y los eventos permanecen en la cola.
+- **Entrega:** `POST {url}/api/tesoreria/auditoria/evento/lote` con `X-API-Key` y `X-Audit-Service: tesoreria-guarani`. Los errores de transporte y los `5xx` se reintentan hasta `max-attempts`; los lotes con `400`/`401`/`403`/`422` se descartan y se loguean. Si `url` o `api-key` están vacíos no se envía nada y los eventos permanecen en la cola.
 - **Límites:** la cola es en memoria (sin outbox); si el proceso termina con eventos pendientes, se pierden. Los tests fijan `tesoreria.audit.mode=OFF` en `src/test/resources/application.yml`.
 
 ## API
 
-La documentación interactiva de la API está disponible en:
+La documentación interactiva de la API está deshabilitada por defecto y se habilita con `APP_SWAGGER_ENABLED=true`:
 
 - **Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
 - **OpenAPI JSON:** `http://localhost:8080/v3/api-docs`
-- **Actuator:** `http://localhost:8080/actuator`
+- **Actuator:** `http://localhost:8080/actuator` expone `health` e `info`; los health probes están habilitados y los detalles ocultos (`show-details: never`)
 
-Salvo `/actuator/health`, la API y Swagger UI requieren `Authorization: Bearer <JWT>` emitido por core. Las llamadas internas de core pueden usar `X-Internal-Token` en `cursada` y `arancel`.
+Salvo `/actuator/health` y `/actuator/health/**`, la API, Swagger UI y el resto de los endpoints de Actuator requieren `Authorization: Bearer <JWT>` con una audiencia válida emitido por core. Las llamadas internas entre servicios usan un JWT de servicio obtenido por `client credentials` o el JWT del usuario entrante.
 
 ## Licencia
 

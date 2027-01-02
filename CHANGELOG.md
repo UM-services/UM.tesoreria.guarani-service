@@ -1,5 +1,18 @@
 # Changelog
 
+## [8.0.0] - 2027-01-02
+
+### Security
+- **BREAKING — validación de audiencia y autoridades del JWT** (`src/main/java/um/tesoreria/guarani/configuration/security/SecurityConfig.java`): el `JwtDecoder` ahora exige además una audiencia permitida (`app.security.audiences`, por defecto `tesoreria,tesoreria-guarani-service`) mediante `SecurityConfig.AudienceValidator`; los tokens sin audiencia válida se rechazan. Las autoridades se construyen desde el claim `roles` (`ROLE_*`) y desde el claim `authorities` (agregado tal cual, por ejemplo `guarani.cursadas.servicio`).
+- **BREAKING — eliminado el token interno compartido**: se retiró `InternalTokenFilter`, la propiedad `app.security.internal-token`, la variable `APP_INTERNAL_TOKEN` y el header `X-Internal-Token`. El llamado interno core → Guaraní y las llamadas autenticadas deben usar un JWT Bearer válido; ya no se acepta el header de token interno compartido.
+- **JWT de servicio para llamadas sin usuario** (`src/main/java/um/tesoreria/guarani/configuration/security/ServiceTokenClient.java`): obtiene y cachea JWT de corta duración vía `POST {core}/auth/service-token` con `APP_SERVICE_CLIENT_ID`/`APP_SERVICE_CLIENT_SECRET` y la audiencia mapeada al servicio destino (`tesoreria-core-service`, `tesoreria-sender-service`, `tesoreria-facturador-service`, `tesoreria-mercadopago-service`, `tesoreria-aura-service`, `tesoreria-umhub-service`, `tesoreria-report-service`, `tesoreria-compras-service`, `tesoreria-auditoria-service`, `tesoreria-guarani-service`); los destinos externos y los casos sin credenciales no reciben token.
+- **Propagación de autorización en llamadas salientes**: `GuaraniFeignAuthorizationConfig` reenvía el `Authorization` del request entrante en los clientes Feign o adjunta el JWT de servicio del destino; `CoreCatalogsClient` reenvía el `Authorization` entrante o usa el JWT de servicio de `tesoreria-core-service` para `/guaraniUbicacion`.
+- **Identificación de servicio en auditoría** (`AuditSender`): los lotes enviados a `/api/tesoreria/auditoria/evento/lote` incluyen el header `X-Audit-Service: tesoreria-guarani` además de `X-API-Key`.
+
+### Changed
+- **`bootstrap.yml`**: `APP_LOGGING` por defecto pasa de `debug` a `info`; los defaults de PostgreSQL (`APP_SERVER`, `APP_DATABASE`, `APP_USERNAME`, `APP_PASSWORD`) quedan vacíos y deben configurarse por entorno; Actuator expone `health,info`, habilita health probes y fija `show-details: never`; SpringDoc, Swagger UI y `/v3/api-docs` quedan deshabilitados por defecto y se habilitan con `APP_SWAGGER_ENABLED=true`.
+- **Documentación**: `README.md` y los diagramas `docs/diagrams/architecture.mmd`, `container.mmd`, `project-structure.mmd` y `audit-event-flow.mmd` reflejan la validación de audiencia, el JWT de servicio en llamadas Feign/catálogos, la eliminación de `InternalTokenFilter` y el header `X-Audit-Service`.
+
 ## [7.1.0] - 2026-12-28
 
 ### Added
