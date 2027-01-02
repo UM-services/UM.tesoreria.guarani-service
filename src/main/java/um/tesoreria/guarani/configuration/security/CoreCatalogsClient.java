@@ -4,7 +4,11 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Duration;
 import java.util.List;
@@ -18,12 +22,15 @@ import java.util.List;
 public class CoreCatalogsClient {
 
     private final RestClient restClient;
+    private final ServiceTokenClient serviceTokenClient;
     private final Cache<String, List<GuaraniUbicacionResponse>> cache;
 
     public CoreCatalogsClient(
             @Value("${app.core.base-url:http://tesoreria-core-service:8092/api/tesoreria/core}")
-            String coreBaseUrl) {
+            String coreBaseUrl,
+            ServiceTokenClient serviceTokenClient) {
         this.restClient = RestClient.builder().baseUrl(coreBaseUrl).build();
+        this.serviceTokenClient = serviceTokenClient;
         this.cache = Caffeine.newBuilder()
                 .expireAfterWrite(Duration.ofMinutes(10))
                 .maximumSize(1)
@@ -33,8 +40,12 @@ public class CoreCatalogsClient {
     public List<GuaraniUbicacionResponse> getUbicaciones() {
         return cache.get("ubicaciones", key -> {
             try {
-                GuaraniUbicacionResponse[] response = restClient.get()
-                        .uri("/guaraniUbicacion")
+                String authorization = currentAuthorization();
+                var spec = restClient.get().uri("/guaraniUbicacion");
+                if (authorization != null) {
+                    spec = spec.header(HttpHeaders.AUTHORIZATION, authorization);
+                }
+                GuaraniUbicacionResponse[] response = spec
                         .retrieve()
                         .body(GuaraniUbicacionResponse[].class);
                 return response == null ? List.of() : List.of(response);
@@ -42,6 +53,18 @@ public class CoreCatalogsClient {
                 return List.of();
             }
         });
+    }
+
+    private String currentAuthorization() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes instanceof ServletRequestAttributes servletAttributes) {
+            String authorization = servletAttributes.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+            if (authorization != null && !authorization.isBlank()) {
+                return authorization;
+            }
+        }
+        String token = serviceTokenClient.tokenFor("tesoreria-core-service");
+        return token == null ? null : "Bearer " + token;
     }
 
     public record GuaraniUbicacionResponse(Integer guaraniUbicacionId, Integer ubicacion,

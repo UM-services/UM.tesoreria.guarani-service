@@ -1,17 +1,16 @@
 app:
   port: ${APP_PORT:8080}
-  logging: debug
-  server: ${APP_SERVER:server}
-  database: ${APP_DATABASE:database}
-  username: ${APP_USERNAME:username}
-  password: ${APP_PASSWORD:password}
+  logging: ${APP_LOGGING:info}
+  server: ${APP_SERVER:}
+  database: ${APP_DATABASE:}
+  username: ${APP_USERNAME:}
+  password: ${APP_PASSWORD:}
   testing: ${APP_TESTING:false}
   consul:
     host: consul-service
     port: 8500
   security:
     jwk-set-uri: ${APP_JWT_JWK_SET_URI:http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks}
-    internal-token: ${APP_INTERNAL_TOKEN:dev-internal-token}
   core:
     base-url: ${APP_CORE_BASE_URL:http://tesoreria-core-service:8092/api/tesoreria/core}
 
@@ -89,3 +88,20 @@ logging:
         security: ${app.logging}
     feign: ${app.logging}
     feign.hystrix: ${app.logging}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: ${APP_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${APP_SWAGGER_ENABLED:false}

@@ -14,12 +14,22 @@ classDiagram
     class SecurityConfig {
         << Configuration >>
         +securityFilterChain(http) SecurityFilterChain
-        +jwtDecoder(jwkSetUri, issuer) JwtDecoder
+        +jwtDecoder(jwkSetUri, issuer, audiences) JwtDecoder
     }
 
-    class InternalTokenFilter {
-        << Filter >>
-        +doFilterInternal(request, response, chain) void
+    class AudienceValidator {
+        << OAuth2TokenValidator >>
+        +validate(token) OAuth2TokenValidatorResult
+    }
+
+    class ServiceTokenClient {
+        << Component >>
+        +tokenFor(targetServiceName) String
+    }
+
+    class GuaraniFeignAuthorizationConfig {
+        << Configuration >>
+        +authorizationForwardingRequestInterceptor(serviceTokenClient) RequestInterceptor
     }
 
     class PermisoEvaluator {
@@ -441,8 +451,10 @@ classDiagram
     }
 
     GuaraniApplication --> GuaraniConfiguration : uses
-    SecurityConfig --> InternalTokenFilter : registra
+    SecurityConfig --> AudienceValidator : valida audiencia
     SecurityConfig --> PermisoEvaluator : habilita method security
+    GuaraniFeignAuthorizationConfig --> ServiceTokenClient : obtiene JWT de servicio
+    CoreCatalogsClient --> ServiceTokenClient : obtiene JWT de servicio
     PermisoEvaluator --> PermisosCacheService : consulta
     GuaraniScopeService --> PermisosCacheService : consulta
     GuaraniScopeService --> CoreCatalogsClient : mapea sedes
